@@ -47,10 +47,9 @@ export class PlayerSyncService {
       this.websocketPlayerService.connect();
       this.websocketPlayerService.startSending();
 
-      // Unsubscribe previous if any
-      if (this.subscription) {
-        this.subscription.unsubscribe();
-      }
+      // Forget the previous scene's sprites: Phaser destroyed them with that scene (or with this
+      // one, when it is restarted for a theme change), they must be created again in this one
+      this.cleanup();
 
       // Listen to topPlayers$ and update other players
       this.subscription = this.websocketPlayerService.topPlayers$.subscribe(
@@ -91,7 +90,8 @@ export class PlayerSyncService {
     }
   }
   /**
-   * Call this in scene shutdown/destroy to clean up
+   * Stop listening and remove the other players' sprites (destroying one twice is harmless:
+   * Phaser ignores it). Called by syncPlayers() each time a scene starts.
    */
   cleanup() {
     if (this.subscription) {

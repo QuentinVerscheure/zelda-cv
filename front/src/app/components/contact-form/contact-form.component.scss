@@ -6,7 +6,8 @@
   max-width: 500px;
   height: 100vw;
   font-family: Pixelify_Sans;
-  background-color: white;
+  background-color: var(--ui-background);
+  color: var(--ui-text);
   padding: 30px;
 
   h1 {
