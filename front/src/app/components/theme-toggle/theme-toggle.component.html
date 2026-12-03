@@ -1,0 +1,18 @@
+<button
+  type="button"
+  role="switch"
+  class="theme-toggle"
+  [class.dark]="theme.isDark()"
+  [attr.aria-checked]="theme.isDark()"
+  [title]="theme.isDark() ? 'Passer en mode clair' : 'Passer en mode sombre'"
+  (click)="theme.toggle()"
+>
+  <span class="track" aria-hidden="true">
+    <span class="thumb">
+      <svg viewBox="0 0 9 9" shape-rendering="crispEdges">
+        <path [attr.d]="theme.isDark() ? moonPath : sunPath" />
+      </svg>
+    </span>
+  </span>
+  <span class="label">Mode sombre</span>
+</button>

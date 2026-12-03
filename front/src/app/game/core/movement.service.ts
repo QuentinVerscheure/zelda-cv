@@ -1,6 +1,9 @@
 import { Injectable } from '@angular/core';
 import * as Phaser from 'phaser';
 
+const WALKS = ['walkingRight', 'walkingLeft', 'walkingTop', 'walkingDown'] as const;
+type Walk = (typeof WALKS)[number];
+
 @Injectable({
   providedIn: 'root',
 })
@@ -58,22 +61,28 @@ export class MovementService {
   }
 
   /**
-   * Create the animation for the players' movements.
+   * Key of a walking animation for a player texture. Each version of Link (light / dark theme) has
+   * its own animations, built from its own texture, so a sprite always animates with the images
+   * it was created with.
    */
-  initializeMoveAnimation(anims: Phaser.Animations.AnimationManager) {
-    const animations = [
-      { key: 'walkingRight', prefix: 'walkingRight/frame' },
-      { key: 'walkingLeft', prefix: 'walkingLeft/frame' },
-      { key: 'walkingTop', prefix: 'walkingTop/frame' },
-      { key: 'walkingDown', prefix: 'walkingDown/frame' },
-    ];
+  static walkAnimationKey(textureKey: string, walk: Walk): string {
+    return `${textureKey}:${walk}`;
+  }
 
-    animations.forEach((anim) => {
-      if (!anims.exists(anim.key)) {
+  /**
+   * Create the animation for the players' movements, for the given player texture.
+   */
+  initializeMoveAnimation(
+    anims: Phaser.Animations.AnimationManager,
+    textureKey: string
+  ) {
+    WALKS.forEach((walk) => {
+      const key = MovementService.walkAnimationKey(textureKey, walk);
+      if (!anims.exists(key)) {
         anims.create({
-          key: anim.key,
-          frames: anims.generateFrameNames('linkDefault', {
-            prefix: anim.prefix,
+          key,
+          frames: anims.generateFrameNames(textureKey, {
+            prefix: `${walk}/frame`,
             start: 1,
             end: 2,
             zeroPad: 4,
@@ -149,13 +158,13 @@ export class MovementService {
     // Dissociate move and animation for the diagonal case and because animation need to start
     // once and not at every frame
     if (this.isMoving && this.direction === 'left') {
-      player.play('walkingLeft', true);
+      this.playWalk(player, 'walkingLeft');
     } else if (this.isMoving && this.direction === 'right') {
-      player.play('walkingRight', true);
+      this.playWalk(player, 'walkingRight');
     } else if (this.isMoving && this.direction === 'top') {
-      player.play('walkingTop', true);
+      this.playWalk(player, 'walkingTop');
     } else if (this.isMoving && this.direction === 'down') {
-      player.play('walkingDown', true);
+      this.playWalk(player, 'walkingDown');
     }
 
     // Set a specific frame when the player stops moving
@@ -241,16 +250,16 @@ export class MovementService {
           if (player.anims) {
             if (vy < 0 && Math.abs(vy) > Math.abs(vx)) {
               this.direction = 'top';
-              player.play('walkingTop', true);
+              this.playWalk(player, 'walkingTop');
             } else if (vx > 0 && Math.abs(vx) > Math.abs(vy)) {
               this.direction = 'right';
-              player.play('walkingRight', true);
+              this.playWalk(player, 'walkingRight');
             } else if (vy > 0 && Math.abs(vy) > Math.abs(vx)) {
               this.direction = 'down';
-              player.play('walkingDown', true);
+              this.playWalk(player, 'walkingDown');
             } else {
               this.direction = 'left';
-              player.play('walkingLeft', true);
+              this.playWalk(player, 'walkingLeft');
             }
           }
         } else {
@@ -261,6 +270,10 @@ export class MovementService {
         }
       }
     });
+  }
+
+  private playWalk(sprite: Phaser.GameObjects.Sprite, walk: Walk) {
+    sprite.play(MovementService.walkAnimationKey(sprite.texture.key, walk), true);
   }
 
   /**
@@ -281,11 +294,11 @@ export class MovementService {
         // Immobile : stop animation
         sprite.stop();
       } else if (Math.abs(dx) > Math.abs(dy)) {
-        if (dx > 0) sprite.play('walkingRight', true);
-        else if (dx < 0) sprite.play('walkingLeft', true);
+        if (dx > 0) this.playWalk(sprite, 'walkingRight');
+        else if (dx < 0) this.playWalk(sprite, 'walkingLeft');
       } else if (Math.abs(dy) > 0) {
-        if (dy > 0) sprite.play('walkingDown', true);
-        else if (dy < 0) sprite.play('walkingTop', true);
+        if (dy > 0) this.playWalk(sprite, 'walkingDown');
+        else if (dy < 0) this.playWalk(sprite, 'walkingTop');
       }
     }
     // Smoothly move the sprite to the new position

@@ -10,6 +10,7 @@ import {
 } from '../../../models/portfolioData.model';
 import { PortfolioContentService } from './portfolio-content.service';
 import { PlayerSyncService } from '../../../services/player-sync.service';
+import { ThemeService } from '../../../services/theme.service';
 
 @Injectable({
   providedIn: 'root',
@@ -26,19 +27,20 @@ export class ScenePortfolio2Service extends Phaser.Scene {
     private playerService: PlayerService,
     private housesDataService: HousesDataService,
     private portfolioContentService: PortfolioContentService,
-    private playerSyncService: PlayerSyncService
+    private playerSyncService: PlayerSyncService,
+    private theme: ThemeService
   ) {
     super({ key: 'scenePortfolio2' });
   }
 
   preload() {
     this.load.image(
-      'portfolioBackground',
-      'assets/game/port_folio_house_background2.png'
+      this.theme.textureKey('portfolioBackground'),
+      this.theme.assetUrl('assets/game/port_folio_house_background2.png')
     );
     this.load.atlas(
-      'linkDefault',
-      'assets/game/Links_Default.png',
+      this.theme.textureKey('linkDefault'),
+      this.theme.assetUrl('assets/game/Links_Default.png'),
       'assets/game/Links_Default.json'
     );
     //load the collision between the background and the player
@@ -52,7 +54,11 @@ export class ScenePortfolio2Service extends Phaser.Scene {
   }
 
   create(data: portfolio2Data) {
-    this.background = this.add.image(0, 0, 'portfolioBackground');
+    this.background = this.add.image(
+      0,
+      0,
+      this.theme.textureKey('portfolioBackground')
+    );
     this.background.setOrigin(0, 0); // Origin top left
     this.background.setScale(this.scaleOfTheGame);
 

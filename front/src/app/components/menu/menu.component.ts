@@ -9,10 +9,11 @@ import { RouterModule } from '@angular/router';
 import { PseudoService } from '../../services/pseudo.service';
 import { GameTextInputDirective } from '../../utils/game-text-input.directive';
 import { COMMENT_RULES } from '../../game/scenes/guestBookHouse/comment-rules';
+import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
 
 @Component({
     selector: 'app-menu',
-    imports: [RouterModule, CommonModule, GameTextInputDirective],
+    imports: [RouterModule, CommonModule, GameTextInputDirective, ThemeToggleComponent],
     templateUrl: './menu.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['./menu.component.scss']

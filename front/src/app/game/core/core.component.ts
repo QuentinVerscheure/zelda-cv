@@ -4,13 +4,16 @@ import {
   OnDestroy,
   OnChanges,
   SimpleChanges,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  effect,
+  inject,
 } from '@angular/core';
 import * as Phaser from 'phaser';
 import { HousesDataService } from './houses-data.service';
 import { ConfigService } from '../../services/config.service';
 import { AchievementService } from '../../services/achievement.service';
 import { ChangeSceneService } from './change-scene.service';
+import { ThemeService } from '../../services/theme.service';
 import { SceneContactService } from '../scenes/contactHouse/scene-contact.service';
 import { SceneCreditService } from '../scenes/creditHouse/scene-credit.service';
 import { SceneCVService } from '../scenes/cvHouse/scene-cv.service';
@@ -33,6 +36,20 @@ import { SceneWorldService } from '../scenes/world/scene-world.service';
 })
 export class CoreComponent implements OnInit, OnDestroy {
   private phaserGame!: Phaser.Game;
+  private readonly themeService = inject(ThemeService);
+  // theme the scenes were loaded with: a switch in the menu restarts them with the other images
+  private loadedTheme = this.themeService.theme();
+
+  private readonly reloadScenesOnThemeChange = effect(() => {
+    const theme = this.themeService.theme();
+    if (theme === this.loadedTheme) {
+      return;
+    }
+    this.loadedTheme = theme;
+    if (this.phaserGame) {
+      this.changeSceneService.restartActiveScenes(this.phaserGame.scene);
+    }
+  });
 
   constructor(
     private housesDataService: HousesDataService,

@@ -29,6 +29,21 @@
 
 
 
+// Colours of the Angular UI around the game. `data-theme` is set on <html> by ThemeService.
+:root {
+  --ui-background: white;
+  --ui-text: black;
+  --ui-text-disabled: rgb(165, 165, 165);
+  --ui-text-hint: rgb(120, 120, 120);
+}
+
+:root[data-theme='dark'] {
+  --ui-background: #181828;
+  --ui-text: #e8e8f0;
+  --ui-text-disabled: rgb(110, 110, 135);
+  --ui-text-hint: rgb(160, 160, 180);
+}
+
 .notImplemented{
   color:rgb(214, 12, 12);
   font-weight: bold;

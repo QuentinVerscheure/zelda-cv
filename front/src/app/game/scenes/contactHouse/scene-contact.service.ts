@@ -6,6 +6,7 @@ import { AchievementService } from '../../../services/achievement.service';
 import { ScaleOfTheGameService } from '../../core/scale-of-the-game.service';
 import { Achievement } from '../../../models/achievement.model';
 import { PlayerSyncService } from '../../../services/player-sync.service';
+import { ThemeService } from '../../../services/theme.service';
 
 @Injectable({
   providedIn: 'root',
@@ -22,7 +23,8 @@ export class SceneContactService extends Phaser.Scene {
     private collisionService: CollisionService,
     private playerService: PlayerService,
     private achievementService: AchievementService,
-    private playerSyncService: PlayerSyncService
+    private playerSyncService: PlayerSyncService,
+    private theme: ThemeService
   ) {
     super({ key: 'sceneContact' });
   }
@@ -31,8 +33,8 @@ export class SceneContactService extends Phaser.Scene {
     this.achievementService.mergeAchievementsAndSave({ phone: true } as Achievement);
 
     this.load.image(
-      'phoneHouse_background',
-      'assets/game/Phone_House_Background.png'
+      this.theme.textureKey('phoneHouse_background'),
+      this.theme.assetUrl('assets/game/Phone_House_Background.png')
     );
 
     //load the collision between the background and the player
@@ -44,17 +46,24 @@ export class SceneContactService extends Phaser.Scene {
     //load an invisible sprite for the hitbox detection for the change of scene
     this.load.image('sceneTransitionSprite', 'assets/game/hitbox.png');
 
-    this.load.image('message', 'assets/game/message.png');
+    this.load.image(
+      this.theme.textureKey('message'),
+      this.theme.assetUrl('assets/game/message.png')
+    );
 
     this.load.atlas(
-      'linkDefault',
-      'assets/game/Links_Default.png',
+      this.theme.textureKey('linkDefault'),
+      this.theme.assetUrl('assets/game/Links_Default.png'),
       'assets/game/Links_Default.json'
     );
   }
 
   create() {
-    this.background = this.add.image(0, 0, 'phoneHouse_background');
+    this.background = this.add.image(
+      0,
+      0,
+      this.theme.textureKey('phoneHouse_background')
+    );
     this.background.setOrigin(0, 0); // Origin top left
     this.background.setScale(this.scaleOfTheGame);
 
@@ -116,7 +125,7 @@ export class SceneContactService extends Phaser.Scene {
     const icon = this.physics.add.sprite(
       scaleOfTheGame * x,
       scaleOfTheGame * y,
-      'message'
+      this.theme.textureKey('message')
     );
     icon.setScale(scaleOfTheGame);
     icon.setInteractive({ useHandCursor: true });

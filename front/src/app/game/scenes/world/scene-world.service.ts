@@ -8,6 +8,7 @@ import { ScaleOfTheGameService } from '../../core/scale-of-the-game.service';
 import { WebsocketPlayerService } from '../../../services/websocket-player.service';
 import { PlayerPositionDTO } from '../../../models/dto/top-players.dto';
 import { PlayerSyncService } from '../../../services/player-sync.service';
+import { ThemeService } from '../../../services/theme.service';
 
 @Injectable({
   providedIn: 'root',
@@ -24,16 +25,20 @@ export class SceneWorldService extends Phaser.Scene {
     private playerService: PlayerService,
     private npcService: NpcService,
     private websocketPlayerService: WebsocketPlayerService,
-    private playerSyncService: PlayerSyncService
+    private playerSyncService: PlayerSyncService,
+    private theme: ThemeService
   ) {
     super({ key: 'sceneWorld' });
   }
 
   preload() {
-    this.load.image('worldBackground', 'assets/game/world.png');
+    this.load.image(
+      this.theme.textureKey('worldBackground'),
+      this.theme.assetUrl('assets/game/world.png')
+    );
     this.load.atlas(
-      'linkDefault',
-      'assets/game/Links_Default.png',
+      this.theme.textureKey('linkDefault'),
+      this.theme.assetUrl('assets/game/Links_Default.png'),
       'assets/game/Links_Default.json'
     );
     //load the collision between the background and the player
@@ -44,40 +49,48 @@ export class SceneWorldService extends Phaser.Scene {
 
     //npc
     this.load.atlas(
-      'artist',
-      'assets/game/artist.png',
+      this.theme.textureKey('artist'),
+      this.theme.assetUrl('assets/game/artist.png'),
       'assets/game/artist.json'
     );
-    this.load.atlas('chick', 'assets/game/chick.png', 'assets/game/chick.json');
     this.load.atlas(
-      'chicken',
-      'assets/game/chicken.png',
+      this.theme.textureKey('chick'),
+      this.theme.assetUrl('assets/game/chick.png'),
+      'assets/game/chick.json'
+    );
+    this.load.atlas(
+      this.theme.textureKey('chicken'),
+      this.theme.assetUrl('assets/game/chicken.png'),
       'assets/game/chicken.json'
     );
-    this.load.atlas('dog', 'assets/game/dog.png', 'assets/game/dog.json');
     this.load.atlas(
-      'farmer',
-      'assets/game/farmer.png',
+      this.theme.textureKey('dog'),
+      this.theme.assetUrl('assets/game/dog.png'),
+      'assets/game/dog.json'
+    );
+    this.load.atlas(
+      this.theme.textureKey('farmer'),
+      this.theme.assetUrl('assets/game/farmer.png'),
       'assets/game/farmer.json'
     );
     this.load.atlas(
-      'musician1',
-      'assets/game/musician1.png',
+      this.theme.textureKey('musician1'),
+      this.theme.assetUrl('assets/game/musician1.png'),
       'assets/game/musician1.json'
     );
     this.load.atlas(
-      'musician2',
-      'assets/game/musician2.png',
+      this.theme.textureKey('musician2'),
+      this.theme.assetUrl('assets/game/musician2.png'),
       'assets/game/musician2.json'
     );
     this.load.atlas(
-      'musician3',
-      'assets/game/musician3.png',
+      this.theme.textureKey('musician3'),
+      this.theme.assetUrl('assets/game/musician3.png'),
       'assets/game/musician3.json'
     );
     this.load.atlas(
-      'old_woman',
-      'assets/game/old_woman.png',
+      this.theme.textureKey('old_woman'),
+      this.theme.assetUrl('assets/game/old_woman.png'),
       'assets/game/old_woman.json'
     );
 
@@ -98,7 +111,11 @@ export class SceneWorldService extends Phaser.Scene {
   }
 
   create(data: { x: number; y: number }) {
-    this.background = this.add.image(0, 0, 'worldBackground');
+    this.background = this.add.image(
+      0,
+      0,
+      this.theme.textureKey('worldBackground')
+    );
     this.background.setOrigin(0, 0); // Origin top left
     this.background.setScale(this.scaleOfTheGame);
 
@@ -158,7 +175,7 @@ export class SceneWorldService extends Phaser.Scene {
       this.scaleOfTheGame,
       605,
       960,
-      'artist',
+      this.theme.textureKey('artist'),
       this.player,
       false,
       1
@@ -168,7 +185,7 @@ export class SceneWorldService extends Phaser.Scene {
       this.scaleOfTheGame,
       1100,
       850,
-      'chick',
+      this.theme.textureKey('chick'),
       this.player,
       false,
       2
@@ -178,7 +195,7 @@ export class SceneWorldService extends Phaser.Scene {
       this.scaleOfTheGame,
       1150,
       870,
-      'chicken',
+      this.theme.textureKey('chicken'),
       this.player,
       false,
       1
@@ -188,7 +205,7 @@ export class SceneWorldService extends Phaser.Scene {
       this.scaleOfTheGame,
       950,
       1105,
-      'dog',
+      this.theme.textureKey('dog'),
       this.player,
       false,
       2
@@ -198,7 +215,7 @@ export class SceneWorldService extends Phaser.Scene {
       this.scaleOfTheGame,
       840,
       930,
-      'farmer',
+      this.theme.textureKey('farmer'),
       this.player,
       false,
       0.5
@@ -208,7 +225,7 @@ export class SceneWorldService extends Phaser.Scene {
       this.scaleOfTheGame,
       925,
       815,
-      'musician1',
+      this.theme.textureKey('musician1'),
       this.player,
       false,
       4
@@ -218,7 +235,7 @@ export class SceneWorldService extends Phaser.Scene {
       this.scaleOfTheGame,
       940,
       795,
-      'musician2',
+      this.theme.textureKey('musician2'),
       this.player,
       false,
       0.5
@@ -228,7 +245,7 @@ export class SceneWorldService extends Phaser.Scene {
       this.scaleOfTheGame,
       960,
       815,
-      'musician3',
+      this.theme.textureKey('musician3'),
       this.player,
       false,
       2
@@ -238,7 +255,7 @@ export class SceneWorldService extends Phaser.Scene {
       this.scaleOfTheGame,
       925,
       1075,
-      'old_woman',
+      this.theme.textureKey('old_woman'),
       this.player,
       false,
       0.5

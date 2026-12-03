@@ -6,6 +6,7 @@ import { CommentService } from './comment.service';
 import { ScaleOfTheGameService } from '../../core/scale-of-the-game.service';
 import { NpcService } from '../../core/npc.service';
 import { PlayerSyncService } from '../../../services/player-sync.service';
+import { ThemeService } from '../../../services/theme.service';
 
 @Injectable({
   providedIn: 'root',
@@ -24,24 +25,25 @@ export class SceneGuestBookService2 extends Phaser.Scene {
     private playerService: PlayerService,
     private commentService: CommentService,
     private npcService: NpcService,
-    private playerSyncService: PlayerSyncService
+    private playerSyncService: PlayerSyncService,
+    private theme: ThemeService
   ) {
     super({ key: 'sceneGuestBook2' });
   }
 
   preload() {
     this.load.image(
-      'Guest_Book_infinit_background2',
-      'assets/game/Guest_Book_House_3.png'
+      this.theme.textureKey('Guest_Book_infinit_background2'),
+      this.theme.assetUrl('assets/game/Guest_Book_House_3.png')
     );
     this.load.image(
-      'Guest_Book_background2',
-      'assets/game/Guest_Book_House_2.png'
+      this.theme.textureKey('Guest_Book_background2'),
+      this.theme.assetUrl('assets/game/Guest_Book_House_2.png')
     );
     this.load.image('trashIcon', 'assets/game/trash.png');
     this.load.atlas(
-      'linkDefault',
-      'assets/game/Links_Default.png',
+      this.theme.textureKey('linkDefault'),
+      this.theme.assetUrl('assets/game/Links_Default.png'),
       'assets/game/Links_Default.json'
     );
     //load the collision between the background and the player
@@ -57,8 +59,8 @@ export class SceneGuestBookService2 extends Phaser.Scene {
 
     //npc
     this.load.atlas(
-      'fairy',
-      'assets/game/fairy.png',
+      this.theme.textureKey('fairy'),
+      this.theme.assetUrl('assets/game/fairy.png'),
       'assets/game/fairy.json'
     );
   }
@@ -70,12 +72,12 @@ export class SceneGuestBookService2 extends Phaser.Scene {
         0,
         this.scale.width,
         this.scale.height,
-        'Guest_Book_infinit_background2'
+        this.theme.textureKey('Guest_Book_infinit_background2')
       )
       .setScale(this.scaleOfTheGame);
 
     this.background = this.add
-      .image(0, 0, 'Guest_Book_background2')
+      .image(0, 0, this.theme.textureKey('Guest_Book_background2'))
       .setOrigin(0, 0)
       .setScale(this.scaleOfTheGame);
 
@@ -129,7 +131,7 @@ export class SceneGuestBookService2 extends Phaser.Scene {
       this.scaleOfTheGame,
       185,
       95,
-      'fairy',
+      this.theme.textureKey('fairy'),
       this.player,
       false,
       0.25,

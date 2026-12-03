@@ -10,6 +10,7 @@ import { LinkContentService } from './link-content.service';
 import { AchievementService } from '../../../services/achievement.service';
 import { Achievement } from '../../../models/achievement.model';
 import { PlayerSyncService } from '../../../services/player-sync.service';
+import { ThemeService } from '../../../services/theme.service';
 
 @Injectable({
   providedIn: 'root',
@@ -28,7 +29,8 @@ export class SceneLinkService extends Phaser.Scene {
     private housesDataService: HousesDataService,
     private linkContentService: LinkContentService,
     private movementService: MovementService,
-    private playerSyncService: PlayerSyncService
+    private playerSyncService: PlayerSyncService,
+    private theme: ThemeService
   ) {
     super({ key: 'sceneLink' });
   }
@@ -36,19 +38,22 @@ export class SceneLinkService extends Phaser.Scene {
   preload() {
     this.achievementService.mergeAchievementsAndSave({ link: true } as Achievement);
 
-    this.load.image('link_background', 'assets/game/Link_House_Background.png');
+    this.load.image(
+      this.theme.textureKey('link_background'),
+      this.theme.assetUrl('assets/game/Link_House_Background.png')
+    );
 
     //player
     this.load.atlas(
-      'linkDefault',
-      'assets/game/Links_Default.png',
+      this.theme.textureKey('linkDefault'),
+      this.theme.assetUrl('assets/game/Links_Default.png'),
       'assets/game/Links_Default.json'
     );
 
     //npc
     this.load.atlas(
-      'LinkHouseNpc',
-      'assets/game/Link_House_npc.png',
+      this.theme.textureKey('LinkHouseNpc'),
+      this.theme.assetUrl('assets/game/Link_House_npc.png'),
       'assets/game/Link_House_npc.json'
     );
 
@@ -71,7 +76,11 @@ export class SceneLinkService extends Phaser.Scene {
   }
 
   create() {
-    this.background = this.add.image(0, 0, 'link_background');
+    this.background = this.add.image(
+      0,
+      0,
+      this.theme.textureKey('link_background')
+    );
     this.background.setOrigin(0, 0); // Origin top left
     this.background.setScale(this.scaleOfTheGame);
 
@@ -92,7 +101,7 @@ export class SceneLinkService extends Phaser.Scene {
       this.scaleOfTheGame,
       25,
       68,
-      'LinkHouseNpc',
+      this.theme.textureKey('LinkHouseNpc'),
       this.player,
       true,
       0.5

@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { MovementService } from './movement.service';
 import { PlayerPositionDTO } from '../../models/dto/top-players.dto';
+import { ThemeService } from '../../services/theme.service';
 
 @Injectable({
   providedIn: 'root',
@@ -8,7 +9,18 @@ import { PlayerPositionDTO } from '../../models/dto/top-players.dto';
 export class PlayerService {
   private static readonly WORLD_SCENE_KEY = 'sceneWorld';
 
-  constructor(private movementService: MovementService) {}
+  // local player of each scene, to put them back in place when a scene is restarted
+  private readonly localPlayers = new WeakMap<Phaser.Scene, Phaser.Physics.Arcade.Sprite>();
+
+  constructor(
+    private movementService: MovementService,
+    private theme: ThemeService
+  ) {}
+
+  /** The local player created in this scene by createPlayer(), if any. */
+  getLocalPlayer(scene: Phaser.Scene): Phaser.Physics.Arcade.Sprite | undefined {
+    return this.localPlayers.get(scene);
+  }
 
   /**
    *  create the player object
@@ -28,7 +40,7 @@ export class PlayerService {
     player = scene.physics.add.sprite(
       initialPlayerX,
       initialPlayerY,
-      'linkDefault',
+      this.theme.textureKey('linkDefault'),
       fisrtSprite
     );
     player.setScale(scaleOfTheGame);
@@ -37,9 +49,13 @@ export class PlayerService {
     player.setDepth(10); //set depth so the player walk infront of the text insteed of behind
 
     scene.cameras.main.startFollow(player);
+    this.localPlayers.set(scene, player);
 
     // Initialize players animation
-    this.movementService.initializeMoveAnimation(scene.anims);
+    this.movementService.initializeMoveAnimation(
+      scene.anims,
+      this.theme.textureKey('linkDefault')
+    );
 
     return player;
   }
@@ -67,14 +83,17 @@ export class PlayerService {
       sprite = scene.physics.add.sprite(
         playerDTO.x,
         playerDTO.y,
-        'linkDefault',
+        this.theme.textureKey('linkDefault'),
         'walkingTop/frame0001'
       );
       sprite.setScale(scaleOfTheGame);
       sprite.setSize(10, 10);
       sprite.setOffset(5, 9);
       sprite.setDepth(9);
-      this.movementService.initializeMoveAnimation(scene.anims);
+      this.movementService.initializeMoveAnimation(
+        scene.anims,
+        sprite.texture.key
+      );
 
       // Destroy label if sprite is destroyed
       const origDestroy = sprite.destroy.bind(sprite);

@@ -7,6 +7,7 @@ import { ScaleOfTheGameService } from '../../core/scale-of-the-game.service';
 import { WebsocketPlayerService } from '../../../services/websocket-player.service';
 import { PlayerPositionDTO } from '../../../models/dto/top-players.dto';
 import { PlayerSyncService } from '../../../services/player-sync.service';
+import { ThemeService } from '../../../services/theme.service';
 
 @Injectable({
   providedIn: 'root',
@@ -22,19 +23,20 @@ export class ScenePlayerService extends Phaser.Scene {
     private collisionService: CollisionService,
     private playerService: PlayerService,
     private npcService: NpcService,
-    private playerSyncService: PlayerSyncService
+    private playerSyncService: PlayerSyncService,
+    private theme: ThemeService
   ) {
     super({ key: 'scenePlayerHouse' });
   }
 
   preload() {
     this.load.image(
-      'Player_background',
-      'assets/game/Player_House_background.png'
+      this.theme.textureKey('Player_background'),
+      this.theme.assetUrl('assets/game/Player_House_background.png')
     );
     this.load.atlas(
-      'linkDefault',
-      'assets/game/Links_Default.png',
+      this.theme.textureKey('linkDefault'),
+      this.theme.assetUrl('assets/game/Links_Default.png'),
       'assets/game/Links_Default.json'
     );
     //load the collision between the background and the player
@@ -47,8 +49,8 @@ export class ScenePlayerService extends Phaser.Scene {
     this.load.image('sceneTransitionSprite', 'assets/game/hitbox.png');
 
     this.load.atlas(
-      'youngMan',
-      'assets/game/young_man.png',
+      this.theme.textureKey('youngMan'),
+      this.theme.assetUrl('assets/game/young_man.png'),
       'assets/game/young_man.json'
     );
 
@@ -59,7 +61,11 @@ export class ScenePlayerService extends Phaser.Scene {
   }
 
   create() {
-    this.background = this.add.image(0, 0, 'Player_background');
+    this.background = this.add.image(
+      0,
+      0,
+      this.theme.textureKey('Player_background')
+    );
     this.background.setOrigin(0, 0); // Origin top left
     this.background.setScale(this.scaleOfTheGame);
 
@@ -101,7 +107,7 @@ export class ScenePlayerService extends Phaser.Scene {
       this.scaleOfTheGame,
       170,
       165,
-      'youngMan',
+      this.theme.textureKey('youngMan'),
       this.player,
       false,
       0.5,

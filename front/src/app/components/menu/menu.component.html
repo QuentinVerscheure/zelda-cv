@@ -7,6 +7,7 @@
       >&times;</span
       >
       <h1>{{ config?.me?.menuName }}</h1>
+      <app-theme-toggle class="theme"></app-theme-toggle>
       <h3 (click)="changeSection('quests')">Quêtes:</h3>
       @if (!isSmartphone || currentSection === 'quests') {
         <div>

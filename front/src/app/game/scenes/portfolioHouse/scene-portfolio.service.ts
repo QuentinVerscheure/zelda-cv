@@ -12,6 +12,7 @@ import { HousesDataService } from '../../core/houses-data.service';
 import { AchievementService } from '../../../services/achievement.service';
 import { Achievement } from '../../../models/achievement.model';
 import { PlayerSyncService } from '../../../services/player-sync.service';
+import { ThemeService } from '../../../services/theme.service';
 
 @Injectable({
   providedIn: 'root',
@@ -29,7 +30,8 @@ export class ScenePortfolioService extends Phaser.Scene {
     private achievementService: AchievementService,
     private portfolioContentService: PortfolioContentService,
     private housesDataService: HousesDataService,
-    private playerSyncService: PlayerSyncService
+    private playerSyncService: PlayerSyncService,
+    private theme: ThemeService
   ) {
     super({ key: 'scenePortfolio1' });
   }
@@ -38,12 +40,12 @@ export class ScenePortfolioService extends Phaser.Scene {
     this.achievementService.mergeAchievementsAndSave({ portfolio: true } as Achievement);
 
     this.load.image(
-      'portFolioHouseBackground',
-      'assets/game/port_folio_house_background.png'
+      this.theme.textureKey('portFolioHouseBackground'),
+      this.theme.assetUrl('assets/game/port_folio_house_background.png')
     );
     this.load.atlas(
-      'linkDefault',
-      'assets/game/Links_Default.png',
+      this.theme.textureKey('linkDefault'),
+      this.theme.assetUrl('assets/game/Links_Default.png'),
       'assets/game/Links_Default.json'
     );
     //load the collision between the background and the player
@@ -75,7 +77,11 @@ export class ScenePortfolioService extends Phaser.Scene {
   }
 
   create(data: { x: number; y: number; firstAnimationFrame: string }) {
-    this.background = this.add.image(0, 0, 'portFolioHouseBackground');
+    this.background = this.add.image(
+      0,
+      0,
+      this.theme.textureKey('portFolioHouseBackground')
+    );
     this.background.setOrigin(0, 0); // Origin top left
     this.background.setScale(this.scaleOfTheGame);
 

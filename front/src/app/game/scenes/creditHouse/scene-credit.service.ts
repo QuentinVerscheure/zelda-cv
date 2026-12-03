@@ -6,6 +6,7 @@ import { ScaleOfTheGameService } from '../../core/scale-of-the-game.service';
 import { Achievement } from '../../../models/achievement.model';
 import { AchievementService } from '../../../services/achievement.service';
 import { PlayerSyncService } from '../../../services/player-sync.service';
+import { ThemeService } from '../../../services/theme.service';
 
 @Injectable({
   providedIn: 'root',
@@ -20,7 +21,8 @@ export class SceneCreditService extends Phaser.Scene {
     private playerService: PlayerService,
     private movementService: MovementService,
     private achievementService: AchievementService,
-    private playerSyncService: PlayerSyncService
+    private playerSyncService: PlayerSyncService,
+    private theme: ThemeService
   ) {
     super({ key: 'sceneCredit' });
   }
@@ -30,7 +32,10 @@ export class SceneCreditService extends Phaser.Scene {
       phoneContact: true,
     } as Achievement);
 
-    this.load.image('creditBackground', 'assets/game/credit_background.png');
+    this.load.image(
+      this.theme.textureKey('creditBackground'),
+      this.theme.assetUrl('assets/game/credit_background.png')
+    );
 
     //load the collision between the background and the player
     this.load.json(
@@ -51,8 +56,8 @@ export class SceneCreditService extends Phaser.Scene {
     this.load.image('sceneTransitionSprite', 'assets/game/hitbox.png');
 
     this.load.atlas(
-      'linkDefault',
-      'assets/game/Links_Default.png',
+      this.theme.textureKey('linkDefault'),
+      this.theme.assetUrl('assets/game/Links_Default.png'),
       'assets/game/Links_Default.json'
     );
 
@@ -60,7 +65,11 @@ export class SceneCreditService extends Phaser.Scene {
   }
 
   create() {
-    this.background = this.add.image(0, 0, 'creditBackground');
+    this.background = this.add.image(
+      0,
+      0,
+      this.theme.textureKey('creditBackground')
+    );
     this.background.setOrigin(0, 0); // Origin top left
     this.background.setScale(this.scaleOfTheGame);
 
