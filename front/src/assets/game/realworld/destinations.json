@@ -1,0 +1,90 @@
+[
+ {
+  "id": "nantes",
+  "name": "Nantes, place du Commerce",
+  "bbox": [
+   47.2112,
+   -1.561,
+   47.2152,
+   -1.555
+  ],
+  "available": true
+ },
+ {
+  "id": "paris",
+  "name": "Paris, tour Eiffel",
+  "bbox": [
+   48.856365,
+   2.291428,
+   48.860435,
+   2.297572
+  ],
+  "available": false
+ },
+ {
+  "id": "lyon",
+  "name": "Lyon, place Bellecour",
+  "bbox": [
+   45.755765,
+   4.829103,
+   45.759835,
+   4.834897
+  ],
+  "available": false
+ },
+ {
+  "id": "marseille",
+  "name": "Marseille, Vieux-Port",
+  "bbox": [
+   43.293065,
+   5.371223,
+   43.297135,
+   5.376777
+  ],
+  "available": false
+ },
+ {
+  "id": "bordeaux",
+  "name": "Bordeaux, place de la Bourse",
+  "bbox": [
+   44.839365,
+   -0.572751,
+   44.843435,
+   -0.567049
+  ],
+  "available": false
+ },
+ {
+  "id": "lille",
+  "name": "Lille, Grand-Place",
+  "bbox": [
+   50.634565,
+   3.060313,
+   50.638635,
+   3.066687
+  ],
+  "available": false
+ },
+ {
+  "id": "strasbourg",
+  "name": "Strasbourg, cathédrale",
+  "bbox": [
+   48.579765,
+   7.747845,
+   48.583835,
+   7.753955
+  ],
+  "available": false
+ },
+ {
+  "id": "mont-saint-michel",
+  "name": "Mont-Saint-Michel",
+  "bbox": [
+   48.633965,
+   -1.514559,
+   48.638035,
+   -1.508441
+  ],
+  "available": false
+ }
+]

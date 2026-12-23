@@ -4,6 +4,7 @@ import { LandingCoordinates } from '../../models/landingCoordinates.model';
 import { Router, NavigationEnd } from '@angular/router';
 import { distinctUntilChanged, filter, map } from 'rxjs';
 import { PlayerService } from './player.service';
+import { RealWorldTravelService } from '../../services/real-world-travel.service';
 
 @Injectable({
   providedIn: 'root',
@@ -23,7 +24,8 @@ export class ChangeSceneService {
 
   constructor(
     private router: Router,
-    private playerService: PlayerService
+    private playerService: PlayerService,
+    private realWorldTravel: RealWorldTravelService
   ) {}
 
   /**
@@ -63,12 +65,8 @@ export class ChangeSceneService {
         filter((e): e is NavigationEnd => e instanceof NavigationEnd),
         map((e) => e.urlAfterRedirects || e.url),
         filter((url) => url.startsWith('/game')),
-        map((url) => {
-          const parts = url.split('/').filter(Boolean); // ["game", "cv"]
-          const sceneKeyFromUrl = parts.length > 1 ? parts[1] : 'world';
-          return this.urlToSceneMap[sceneKeyFromUrl] || 'sceneWorld';
-        }),
-        distinctUntilChanged() // only proceed if the scene to load has changed
+        // the whole URL, not only the scene: the real world scene changes district with the query
+        distinctUntilChanged()
       )
       .subscribe(() => {
         this.changeScene(sceneManager);
@@ -76,18 +74,30 @@ export class ChangeSceneService {
   }
 
   changeScene(sceneManager: Phaser.Scenes.SceneManager): void {
-    const url = this.router.url;
-
-    // extract the scene key from the URL
-    const parts = url.split('/').filter(Boolean);
-    const sceneKey = parts.length > 1 ? parts[1] : 'world';
+    // extract the scene key from the URL (game/<scene>?...)
+    const tree = this.router.parseUrl(this.router.url);
+    const segments = tree.root.children['primary']?.segments.map((segment) => segment.path) ?? [];
+    const sceneKey = segments.length > 1 ? segments[1] : 'world';
     const sceneToLoad = this.urlToSceneMap[sceneKey] || 'sceneWorld';
+
+    // real world: the district and the arrival coordinates travel in the query
+    let data: { district?: string; lat?: number; lon?: number } | undefined;
+    if (sceneToLoad === 'sceneRealWorld') {
+      const { district, lat, lon } = tree.queryParams;
+      data = { district, lat: lat != null ? Number(lat) : undefined, lon: lon != null ? Number(lon) : undefined };
+      // the scene itself puts its district in the URL when it is entered with the boat: it is
+      // already on display, restarting it would only make the screen flash
+      const sameDistrict = this.realWorldTravel.district() === (district || this.realWorldTravel.defaultDistrict);
+      if (sceneManager.isActive(sceneToLoad) && sameDistrict && data.lat === undefined) {
+        return;
+      }
+    }
 
     // Stop all active scenes
     sceneManager.getScenes(true).forEach((scene: Phaser.Scene) => {
       const key = scene.sys.settings.key;
       sceneManager.stop(key);
     });
-    sceneManager.start(sceneToLoad);
+    sceneManager.start(sceneToLoad, data);
   }
 }

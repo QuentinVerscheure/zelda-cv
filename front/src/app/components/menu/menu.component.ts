@@ -31,16 +31,6 @@ export class MenuComponent implements OnInit {
 
   readonly pseudoMaxLength = COMMENT_RULES.PSEUDO_MAX_LENGTH;
 
-  /** Real world map: destinations announced in the menu, not generated yet. */
-  readonly comingDestinations = [
-    'Paris, tour Eiffel',
-    'Lyon, place Bellecour',
-    'Marseille, Vieux-Port',
-    'Bordeaux, place de la Bourse',
-    'Lille, Grand-Place',
-    'Strasbourg, cathédrale',
-    'Mont-Saint-Michel',
-  ];
   latitude = '';
   longitude = '';
   travelMessage = '';
@@ -77,17 +67,25 @@ export class MenuComponent implements OnInit {
       this.travelMessage = 'Saisissez une latitude et une longitude, par exemple 47.2133 et -1.5580.';
       return;
     }
-    const result = this.travel.goToCoordinates(latitude, longitude);
-    if (result === 'closed') {
-      this.travelMessage = "Rendez-vous d'abord à Nantes (lien ci-dessus), puis relancez.";
-    } else if (result === 'outside') {
+    if (this.travel.goToCoordinates(latitude, longitude) === 'outside') {
       this.travelMessage =
-        "Cette zone n'est pas encore disponible : pour l'instant, seul le quartier de la place du Commerce à Nantes l'est.";
-    } else {
-      this.travelMessage = '';
-      if (this.isSmartphone) {
-        this.menuOpen = false;
-      }
+        "Cette zone n'est pas encore disponible : seules les destinations de la liste le sont pour l'instant.";
+      return;
+    }
+    this.travelMessage = '';
+    this.closeMenuOnSmartphone();
+  }
+
+  /** Real world map: starts the district chosen in the menu. */
+  travelToDistrict(district: string) {
+    this.travelMessage = '';
+    this.travel.goToDistrict(district);
+    this.closeMenuOnSmartphone();
+  }
+
+  private closeMenuOnSmartphone() {
+    if (this.isSmartphone) {
+      this.menuOpen = false;
     }
   }
 

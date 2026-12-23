@@ -95,9 +95,14 @@
       @if (!isSmartphone || currentSection === 'travel') {
         <div class="travel">
           <ul>
-            <li><a routerLink="/game/realworld">Nantes, place du Commerce</a></li>
-            @for (city of comingDestinations; track city) {
-              <li class="coming">{{ city }} (bientôt)</li>
+            @for (destination of travel.destinations(); track destination.id) {
+              @if (destination.available) {
+                <li [class.AchievementDone]="travel.district() === destination.id">
+                  <a class="clickable" (click)="travelToDistrict(destination.id)">{{ destination.name }}</a>
+                </li>
+              } @else {
+                <li class="coming">{{ destination.name }} (bientôt)</li>
+              }
             }
           </ul>
           @if (travel.places().length) {

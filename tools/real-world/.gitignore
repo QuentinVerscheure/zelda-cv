@@ -1,0 +1,3 @@
+data/*.osm.gz
+!data/nantes_commerce.osm.gz
+__pycache__/

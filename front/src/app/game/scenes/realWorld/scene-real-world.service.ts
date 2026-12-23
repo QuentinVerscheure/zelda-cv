@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, NgZone } from '@angular/core';
 import { MovementService } from '../../core/movement.service';
 import { PlayerService } from '../../core/player.service';
 import { ScaleOfTheGameService } from '../../core/scale-of-the-game.service';
@@ -7,10 +7,8 @@ import { ThemeService } from '../../../services/theme.service';
 import { RealWorldLabel, RealWorldMap, RealWorldOverlay } from '../../../models/real-world-map.model';
 import { RealWorldPlace, RealWorldTravelService } from '../../../services/real-world-travel.service';
 
-/** Folder of the generated map: images + map.json, made by tools/real-world (see its README). */
-const MAP_URL = 'assets/game/realworld/nantes/';
-const MAP_KEY = 'realWorldMap';
-const KEY_PREFIX = 'rw_';
+/** Folder of the generated districts: one sub-folder each, made by tools/real-world (see its README). */
+const DISTRICTS_URL = 'assets/game/realworld/';
 /** Shop names are shown when the player is closer than this (map pixels). */
 const LABEL_DISTANCE = 110;
 
@@ -44,15 +42,35 @@ export class SceneRealWorldService extends Phaser.Scene {
   private map!: RealWorldMap;
   private labelTexts = new Map<RealWorldLabel, Phaser.GameObjects.Text>();
   private lastLabelCheck = 0;
+  private district = '';
+  /** keys of the textures of the district on display, removed when the scene stops */
+  private districtTextures: string[] = [];
+
+  private get mapUrl() {
+    return `${DISTRICTS_URL}${this.district}/`;
+  }
+  private get mapKey() {
+    return `realWorldMap_${this.district}`;
+  }
+  private get keyPrefix() {
+    return `rw_${this.district}_`;
+  }
 
   constructor(
     private movementService: MovementService,
     private playerService: PlayerService,
     private playerSyncService: PlayerSyncService,
     private theme: ThemeService,
-    private travel: RealWorldTravelService
+    private travel: RealWorldTravelService,
+    private zone: NgZone
   ) {
     super({ key: 'sceneRealWorld' });
+  }
+
+  /** Phaser calls it before preload(): the district decides which files are loaded. */
+  init(data?: { district?: string }) {
+    this.district = data?.district || this.travel.defaultDistrict;
+    this.districtTextures = [];
   }
 
   preload() {
@@ -63,37 +81,43 @@ export class SceneRealWorldService extends Phaser.Scene {
     );
 
     // the list of images is in map.json: they are added to the loading queue once it is read
-    this.load.once(`filecomplete-json-${MAP_KEY}`, (_key: string, _type: string, map: RealWorldMap) =>
-      this.loadMapImages(map)
-    );
-    this.load.json(MAP_KEY, `${MAP_URL}map.json`);
-  }
-
-  private loadMapImages(map: RealWorldMap) {
-    [...map.ground, ...map.top].forEach((chunk) =>
-      this.load.image(KEY_PREFIX + chunk.key, `${MAP_URL}${chunk.key}.png`)
-    );
-    for (let i = 0; i < map.overAtlases; i++) {
-      this.load.atlas(`${KEY_PREFIX}over_${i}`, `${MAP_URL}over_${i}.png`, `${MAP_URL}over_${i}.json`);
+    if (this.cache.json.has(this.mapKey)) {
+      this.loadMapImages(this.cache.json.get(this.mapKey));
+    } else {
+      this.load.once(`filecomplete-json-${this.mapKey}`, (_key: string, _type: string, map: RealWorldMap) =>
+        this.loadMapImages(map)
+      );
+      this.load.json(this.mapKey, `${this.mapUrl}map.json`);
     }
   }
 
-  create(data: { x: number; y: number }) {
-    const map: RealWorldMap = this.cache.json.get(MAP_KEY);
+  private loadMapImages(map: RealWorldMap) {
+    [...map.ground, ...map.top].forEach((chunk) => {
+      this.districtTextures.push(this.keyPrefix + chunk.key);
+      this.load.image(this.keyPrefix + chunk.key, `${this.mapUrl}${chunk.key}.png`);
+    });
+    for (let i = 0; i < map.overAtlases; i++) {
+      this.districtTextures.push(`${this.keyPrefix}over_${i}`);
+      this.load.atlas(`${this.keyPrefix}over_${i}`, `${this.mapUrl}over_${i}.png`, `${this.mapUrl}over_${i}.json`);
+    }
+  }
+
+  create(data: { x?: number; y?: number; lat?: number; lon?: number }) {
+    const map: RealWorldMap = this.cache.json.get(this.mapKey);
     this.map = map;
     this.labelTexts.clear();
     const scale = this.scaleOfTheGame;
 
     map.ground.forEach((chunk) =>
-      this.add.image(chunk.x * scale, chunk.y * scale, KEY_PREFIX + chunk.key).setOrigin(0, 0).setScale(scale)
+      this.add.image(chunk.x * scale, chunk.y * scale, this.keyPrefix + chunk.key).setOrigin(0, 0).setScale(scale)
     );
 
     this.player = this.playerService.createPlayer(
       this.player,
       this,
       scale,
-      (data?.x || map.spawn.x) * scale,
-      (data?.y || map.spawn.y) * scale,
+      map.spawn.x * scale,
+      map.spawn.y * scale,
       'walkingDown/frame0001'
     );
     this.physics.world.setBounds(0, 0, map.width * scale, map.height * scale);
@@ -104,7 +128,7 @@ export class SceneRealWorldService extends Phaser.Scene {
 
     // buildings in front of the player, then foliage and shelters above everything
     this.overlays = map.over.map((over) => {
-      const key = `${KEY_PREFIX}over_${over.atlas}`;
+      const key = `${this.keyPrefix}over_${over.atlas}`;
       const image = this.add
         .image(over.x * scale, over.y * scale, key, over.frame)
         .setOrigin(0, 0)
@@ -114,7 +138,7 @@ export class SceneRealWorldService extends Phaser.Scene {
     });
     map.top.forEach((chunk) =>
       this.add
-        .image(chunk.x * scale, chunk.y * scale, KEY_PREFIX + chunk.key)
+        .image(chunk.x * scale, chunk.y * scale, this.keyPrefix + chunk.key)
         .setOrigin(0, 0)
         .setScale(scale)
         .setDepth(14)
@@ -126,20 +150,34 @@ export class SceneRealWorldService extends Phaser.Scene {
 
     // the menu lists the places of the district (the way back to the island is in the menu too)
     this.travel.open(
+      this.district,
       map.places,
       (place) => this.teleportTo(place),
       (latitude, longitude) => this.locate(latitude, longitude)
     );
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.travel.close());
+    // Phaser runs outside Angular: the menu and the router are updated inside its zone
+    this.zone.run(() => this.travel.showDistrictInUrl(this.district));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.travel.close();
+      // a district is several big images: they are freed when the player leaves it
+      this.districtTextures.forEach((key) => this.textures.exists(key) && this.textures.remove(key));
+    });
+
+    // arrival at real coordinates asked from the menu
+    const arrival = data?.lat != null && data?.lon != null ? this.locate(data.lat, data.lon) : null;
+    if (arrival) {
+      this.teleportTo(arrival);
+    }
 
     this.addAttribution(map.attribution);
 
-    this.playerSyncService.syncPlayers(this, this.player, scale, 'sceneRealWorld');
+    // one multiplayer room per district
+    this.playerSyncService.syncPlayers(this, this.player, scale, `sceneRealWorld:${this.district}`);
   }
 
   /** One invisible tile per blocked cell of the grid (buildings, water, trees, benches...). */
   private createCollisions(map: RealWorldMap, scale: number) {
-    const blankKey = `${KEY_PREFIX}blank`;
+    const blankKey = `rw_blank_${map.tile}`;
     if (!this.textures.exists(blankKey)) {
       this.textures.createCanvas(blankKey, map.tile, map.tile);
     }

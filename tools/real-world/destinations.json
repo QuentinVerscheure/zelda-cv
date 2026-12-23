@@ -1,0 +1,10 @@
+[
+  {"id": "nantes", "name": "Nantes, place du Commerce", "bbox": [47.2112, -1.561, 47.2152, -1.555], "spawn": [47.2133663, -1.557954], "data": "data/nantes_commerce.osm.gz"},
+  {"id": "paris", "name": "Paris, tour Eiffel", "lat": 48.8584, "lon": 2.2945},
+  {"id": "lyon", "name": "Lyon, place Bellecour", "lat": 45.7578, "lon": 4.832},
+  {"id": "marseille", "name": "Marseille, Vieux-Port", "lat": 43.2951, "lon": 5.374},
+  {"id": "bordeaux", "name": "Bordeaux, place de la Bourse", "lat": 44.8414, "lon": -0.5699},
+  {"id": "lille", "name": "Lille, Grand-Place", "lat": 50.6366, "lon": 3.0635},
+  {"id": "strasbourg", "name": "Strasbourg, cathédrale", "lat": 48.5818, "lon": 7.7509},
+  {"id": "mont-saint-michel", "name": "Mont-Saint-Michel", "lat": 48.636, "lon": -1.5115}
+]
