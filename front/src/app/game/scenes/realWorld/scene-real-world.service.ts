@@ -108,9 +108,14 @@ export class SceneRealWorldService extends Phaser.Scene {
     this.labelTexts.clear();
     const scale = this.scaleOfTheGame;
 
-    map.ground.forEach((chunk) =>
-      this.add.image(chunk.x * scale, chunk.y * scale, this.keyPrefix + chunk.key).setOrigin(0, 0).setScale(scale)
-    );
+    map.ground.forEach((chunk) => {
+      const image = this.add
+        .image(Math.floor(chunk.x * scale), Math.floor(chunk.y * scale), this.keyPrefix + chunk.key)
+        .setOrigin(0, 0)
+        .setScale(scale);
+      // one screen pixel of overlap: with a fractional scale, a thin line showed between two chunks
+      image.setDisplaySize(Math.ceil(image.displayWidth) + 1, Math.ceil(image.displayHeight) + 1);
+    });
 
     this.player = this.playerService.createPlayer(
       this.player,
