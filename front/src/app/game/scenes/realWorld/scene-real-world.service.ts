@@ -28,16 +28,17 @@ interface OverlaySprite {
  * - ground chunks under the player,
  * - "over" pieces (what a building hides behind it): faded when the player walks behind,
  * - "top" chunks (foliage, glass shelters), always above the player,
- * - a collision grid, one cell per 16px tile.
+ * - a collision grid (cells of `map.tile` pixels, finer than the 16px tiles so alleys stay open).
  */
 @Injectable({
   providedIn: 'root',
 })
 export class SceneRealWorldService extends Phaser.Scene {
   private player!: Phaser.Physics.Arcade.Sprite;
-  // bigger than the island (scale / 2) to see the details of the facades; proportional to the
-  // global scale so that the other players are at the same place on every screen size
-  private scaleOfTheGame: number = ScaleOfTheGameService.getScaleOfTheGame() * 0.75;
+  // a bit smaller than the island (scale / 2): the map is drawn with more pixels per metre.
+  // Proportional to the global scale so that the other players are at the same place on every
+  // screen size
+  private scaleOfTheGame: number = ScaleOfTheGameService.getScaleOfTheGame() * 0.375;
   private overlays: OverlaySprite[] = [];
   private lastFadeCheck = 0;
 
@@ -117,7 +118,7 @@ export class SceneRealWorldService extends Phaser.Scene {
 
     this.movementService.initializeInput(this, this.player, scale);
     // the real world is big: the player walks faster than on the island
-    this.movementService.setSpeedFactor(1.8);
+    this.movementService.setSpeedFactor(1.4);
 
     // stone slab next to the arrival point: back to the island
     this.collisionService.createSceneTransitionCollision(
