@@ -11,6 +11,8 @@ export interface RealWorldPlace {
 /** A district of the real world (assets/game/realworld/destinations.json). */
 export interface RealWorldDestination {
   id: string;
+  /** city the district belongs to: the menu groups the districts by city */
+  city: string;
   name: string;
   /** minlat, minlon, maxlat, maxlon */
   bbox: [number, number, number, number];

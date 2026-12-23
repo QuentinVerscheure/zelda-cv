@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, HostListener, OnInit, ChangeDetectionStrategy, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ConfigService } from '../../services/config.service';
 import { AppConfig } from '../../models/config.model';
@@ -11,7 +11,7 @@ import { GameTextInputDirective } from '../../utils/game-text-input.directive';
 import { COMMENT_RULES } from '../../game/scenes/guestBookHouse/comment-rules';
 import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
 import { StatsService } from '../../services/stats.service';
-import { RealWorldPlace, RealWorldTravelService } from '../../services/real-world-travel.service';
+import { RealWorldDestination, RealWorldTravelService } from '../../services/real-world-travel.service';
 
 @Component({
     selector: 'app-menu',
@@ -31,6 +31,21 @@ export class MenuComponent implements OnInit {
 
   readonly pseudoMaxLength = COMMENT_RULES.PSEUDO_MAX_LENGTH;
 
+  /** Real world map: the districts grouped by city, in the order of the list. */
+  readonly cities = computed(() => {
+    const cities: { name: string; places: RealWorldDestination[] }[] = [];
+    for (const destination of this.travel.destinations()) {
+      let city = cities.find(({ name }) => name === destination.city);
+      if (!city) {
+        city = { name: destination.city, places: [] };
+        cities.push(city);
+      }
+      city.places.push(destination);
+    }
+    return cities;
+  });
+  /** city unfolded in the menu */
+  openCity = '';
   latitude = '';
   longitude = '';
   travelMessage = '';
@@ -89,12 +104,9 @@ export class MenuComponent implements OnInit {
     }
   }
 
-  /** Real world map: moves the player to a place of the district (the menu closes on a phone). */
-  travelTo(place: RealWorldPlace) {
-    this.travel.goTo(place);
-    if (this.isSmartphone) {
-      this.menuOpen = false;
-    }
+  /** Real world map: unfolds the places of a city (or folds them again). */
+  toggleCity(city: string) {
+    this.openCity = this.openCity === city ? '' : city;
   }
 
   /** No confirm button: every keystroke updates the pseudo (multiplayer label, guestbook form). */

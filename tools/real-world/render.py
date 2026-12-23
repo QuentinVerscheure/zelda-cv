@@ -215,6 +215,11 @@ if coast:                                                  # mer : OSM trace la 
     sea = (votes > 0)[clab] & (clab > 0)
     water |= sea | (cm & ndimage.binary_dilation(sea, iterations=3))
 G[water & ~F_ALL] = WATER
+for t, ll, wid in ways:                                    # ponts et passerelles : on marche au-dessus de l'eau
+    hw = t.get("highway")
+    if (hw in CARS or hw in WALK) and t.get("bridge") not in (None, "no") and not under(t):
+        m = line_mask(ll, int((CARS.get(hw) or WALK[hw]) * PPM))
+        G[m & water] = SURF.get(t.get("surface"), ASPHALT if hw in CARS else WOOD if hw in ("footway", "path", "steps") else SLAB)
 small = (G != 255) | F_ALL                                 # sol par défaut : trottoir en ville, herbe loin de tout
 far = ndimage.distance_transform_edt(~small[::8, ::8]) * 8 > 30 * PPM
 G[(G == 255) & np.kron(far, np.ones((8, 8), bool))[:H, :W]] = GRASS
@@ -746,7 +751,13 @@ for ll, wid in lattices:                                    # treillis de fer au
     top[rim] = (84, 62, 52, 255)
 
 # ---------------------------------------------------------------- 4. calques, collisions, export
-foot = F_ALL
+# passages sous les immeubles (porches, arcades) : on y marche, et l'immeuble passe au-dessus du joueur
+passage = np.zeros((H, W), bool)
+for t, ll, wid in ways:
+    hw = t.get("highway")
+    if (hw in CARS or hw in WALK) and (t.get("tunnel") == "building_passage" or t.get("covered") in ("yes", "arcade", "colonnade")):
+        passage |= line_mask(ll, max(24, int((CARS.get(hw) or WALK[hw]) * PPM)))
+foot = F_ALL & ~passage
 under_b = (BL[..., 3] > 0) & foot                          # partie d'un bâtiment sur sa propre emprise : sous le joueur
 over_b = (BL[..., 3] > 0) & ~foot                          # partie qui dépasse derrière : devant le joueur
 ground_rgba[under_b] = BL[under_b]
@@ -765,21 +776,40 @@ for i, sl in enumerate(objs):
 
 CT = 8                                                     # grille de collision deux fois plus fine que les tuiles : les ruelles restent franchissables
 fine = lambda m: m.reshape(CH * T // CT, CT, CW * T // CT, CT).mean((1, 3))
-solid_fine = np.kron(solid, np.ones((T // CT, T // CT), bool)) | (fine(foot) > 0.5) | (fine(G == WATER) > 0.5) | (fine(solid_px) > 0.2)
+solid_fine = (np.kron(solid, np.ones((T // CT, T // CT), bool)) & ~(fine(passage) > 0.5)) | (fine(foot) > 0.5) | (fine(G == WATER) > 0.5) | (fine(solid_px) > 0.2)
 cell = lambda m: m.reshape(CH, T, CW, T).mean((1, 3))
 solid |= (cell(foot) > 0.3) | (cell(G == WATER) > 0.5) | (cell(solid_px) > 0.15)
 
 # point d'arrivée : la case libre la plus proche du point demandé (par défaut le centre)
 sx, sy = proj(*(float(v) for v in ARGS.spawn.split(","))) if ARGS.spawn else (W / 2, H / 2)
-free = ~solid
+# petites poches fermées (cours intérieures, enclos) : rendues infranchissables, pour qu'on ne puisse ni
+# y arriver ni s'y retrouver enfermé. Les grandes zones séparées (deux côtés d'une voie ferrée) restent.
+flab, fn = ndimage.label(~solid_fine)
+if fn > 1:
+    sizes_f = ndimage.sum(~solid_fine, flab, range(1, fn + 1))
+    small_f = np.concatenate([[False], sizes_f < max(600, 0.03 * sizes_f.sum())])
+    small_f[int(np.argmax(sizes_f)) + 1] = False
+    solid_fine |= small_f[flab]
+    solid |= solid_fine.reshape(CH, T // CT, CW, T // CT).all((1, 3))
+free = ~solid & ~solid_fine.reshape(CH, T // CT, CW, T // CT).any((1, 3))
 fl, _n = ndimage.label(free)
+if _n:                                                     # on arrive dans une grande zone, jamais dans un recoin
+    sizes_z = ndimage.sum(free, fl, range(1, _n + 1))
+    big = np.nonzero(sizes_z >= 0.15 * sizes_z.sum())[0] + 1
+    arrival = np.isin(fl, big if len(big) else [int(np.argmax(sizes_z)) + 1])
+else:
+    arrival = free
 best = None
-for r in range(0, 80):
+for r in range(0, max(CW, CH)):
     for dy in range(-r, r + 1):
         for dx in range(-r, r + 1):
+            if max(abs(dx), abs(dy)) != r:
+                continue
             cx, cy = int(sx) // T + dx, int(sy) // T + dy
-            if best is None and 1 <= cx < CW - 1 and 1 <= cy < CH - 1 and free[cy - 1:cy + 2, cx - 1:cx + 2].all() and not occ[cy - 1:cy + 2, cx - 1:cx + 2].any():
+            if best is None and 1 <= cx < CW - 1 and 1 <= cy < CH - 1 and arrival[cy - 1:cy + 2, cx - 1:cx + 2].all() and not occ[cy - 1:cy + 2, cx - 1:cx + 2].any():
                 best = (cx, cy)
+    if best:
+        break
 spawn = best
 reach = (fl == fl[spawn[1], spawn[0]])
 os.makedirs(OUT, exist_ok=True)
