@@ -10,6 +10,7 @@ import { PseudoService } from '../../services/pseudo.service';
 import { GameTextInputDirective } from '../../utils/game-text-input.directive';
 import { COMMENT_RULES } from '../../game/scenes/guestBookHouse/comment-rules';
 import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
+import { StatsService } from '../../services/stats.service';
 
 @Component({
     selector: 'app-menu',
@@ -32,7 +33,8 @@ export class MenuComponent implements OnInit {
   constructor(
     private configService: ConfigService,
     private achievementStorageService: AchievementStorageService,
-    readonly pseudoService: PseudoService
+    readonly pseudoService: PseudoService,
+    readonly statsService: StatsService
   ) {
     this.achievements$ = this.achievementStorageService.achievements$;
   }

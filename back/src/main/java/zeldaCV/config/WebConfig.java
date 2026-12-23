@@ -28,8 +28,8 @@ public class WebConfig implements WebMvcConfigurer {
     public void addCorsMappings(@NonNull CorsRegistry registry) {
         var mapping = registry.addMapping("/api/**")
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
-                // only the headers the frontend sends: JSON body + guestbook password (delete)
-                .allowedHeaders("Content-Type", "X-Comment-Password");
+                // only the headers the frontend sends: JSON body, guestbook password (delete), statistics token
+                .allowedHeaders("Content-Type", "X-Comment-Password", "X-Stats-Token");
         if ("*".equals(allowedOrigin)) {
             mapping.allowedOriginPatterns("*");
         } else {

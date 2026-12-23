@@ -14,6 +14,7 @@ import { ConfigService } from '../../services/config.service';
 import { AchievementService } from '../../services/achievement.service';
 import { ChangeSceneService } from './change-scene.service';
 import { ThemeService } from '../../services/theme.service';
+import { StatsService } from '../../services/stats.service';
 import { SceneContactService } from '../scenes/contactHouse/scene-contact.service';
 import { SceneCreditService } from '../scenes/creditHouse/scene-credit.service';
 import { SceneCVService } from '../scenes/cvHouse/scene-cv.service';
@@ -37,6 +38,7 @@ import { SceneWorldService } from '../scenes/world/scene-world.service';
 export class CoreComponent implements OnInit, OnDestroy {
   private phaserGame!: Phaser.Game;
   private readonly themeService = inject(ThemeService);
+  private readonly statsService = inject(StatsService);
   // theme the scenes were loaded with: a switch in the menu restarts them with the other images
   private loadedTheme = this.themeService.theme();
 
@@ -117,7 +119,32 @@ export class CoreComponent implements OnInit, OnDestroy {
       this.changeSceneService.registerSceneRoutingListener(
         this.phaserGame.scene
       );
+
+      this.statsService.startVisit();
+      this.trackVisitedScenes();
     });
+  }
+
+  /**
+   * Anonymous statistics: counts each scene (island, houses) the visit goes through, whatever
+   * started it (door, menu link, URL). Scenes only exist once Phaser has booted.
+   */
+  private trackVisitedScenes(): void {
+    const watchScenes = () => {
+      this.phaserGame.scene.scenes.forEach((scene) => {
+        const key = scene.sys.settings.key;
+        scene.events.on(Phaser.Scenes.Events.START, () => this.statsService.track('scene', key));
+        if (scene.sys.settings.active) {
+          // the first scene started before we could listen
+          this.statsService.track('scene', key);
+        }
+      });
+    };
+    if (this.phaserGame.scene.isBooted) {
+      watchScenes();
+    } else {
+      this.phaserGame.events.once(Phaser.Core.Events.READY, watchScenes);
+    }
   }
 
   ngOnDestroy(): void {

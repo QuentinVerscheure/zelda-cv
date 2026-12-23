@@ -41,10 +41,13 @@ import zeldaCV.service.MailService;
  */
 @Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "app.cors.allowed-origin=" + ApiIntegrationTest.FRONT_ORIGIN)
+        properties = {
+                "app.cors.allowed-origin=" + ApiIntegrationTest.FRONT_ORIGIN,
+                "app.stats.token=" + ApiIntegrationTest.STATS_TOKEN })
 class ApiIntegrationTest {
 
     static final String FRONT_ORIGIN = "https://front.example.test";
+    static final String STATS_TOKEN = "integration-test-stats-token";
     private static final String PASSWORD = "q3Jf0c1x9V7mKkZb2Yw8uT4sR6pN5oLhGdEaCiBjQ0M";
     private static final String OTHER_PASSWORD = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
     private static final AtomicInteger NEXT_IP = new AtomicInteger(1);
@@ -323,9 +326,90 @@ class ApiIntegrationTest {
         }
 
         @Test
+        void theFrontendOriginMayReadTheStatisticsWithTheTokenHeader() throws Exception {
+            HttpResponse<String> response = preflight(FRONT_ORIGIN, "GET", "x-stats-token");
+            assertThat(response.statusCode()).isEqualTo(200);
+        }
+
+        @Test
         void headersOutsideTheAllowListAreRefused() throws Exception {
             HttpResponse<String> response = preflight(FRONT_ORIGIN, "POST", "x-something-else");
             assertThat(response.statusCode()).isEqualTo(403);
+        }
+    }
+
+    @Nested
+    class UsageStatistics {
+
+        // a counter name of its own for each test: the database is shared by the whole run
+        private final String scene = "sceneTest" + clientIp.substring(clientIp.lastIndexOf('.') + 1);
+
+        private HttpResponse<String> event(String category, String name) throws Exception {
+            return post("/api/stats/events", json.writeValueAsString(java.util.Map.of("category", category, "name", name)));
+        }
+
+        private HttpResponse<String> report(String token) throws Exception {
+            HttpRequest.Builder builder = request("/api/stats?days=7");
+            if (token != null) {
+                builder.header("X-Stats-Token", token);
+            }
+            return send(builder.GET());
+        }
+
+        private long hits(JsonNode report, String category, String name) {
+            JsonNode counters = report.get("categories").get(category);
+            if (counters != null) {
+                for (JsonNode counter : counters) {
+                    if (name.equals(counter.get("name").asString())) {
+                        return counter.get("hits").asLong();
+                    }
+                }
+            }
+            return 0;
+        }
+
+        @Test
+        void eventsAreCountedPerDayAndReadWithTheOwnersToken() throws Exception {
+            assertThat(event("scene", scene).statusCode()).isEqualTo(204);
+            assertThat(event("scene", scene).statusCode()).isEqualTo(204);
+            assertThat(event("visit", "all").statusCode()).isEqualTo(204);
+            assertThat(event("visit", "all").statusCode()).isEqualTo(204);
+
+            HttpResponse<String> response = report(STATS_TOKEN);
+            assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+            JsonNode report = body(response);
+            assertThat(hits(report, "scene", scene)).isEqualTo(2);
+            assertThat(report.get("visits").asLong()).isGreaterThanOrEqualTo(2);
+            assertThat(report.get("uniqueVisitors").asLong()).isBetween(1L, report.get("visits").asLong() - 1);
+            assertThat(report.get("days").size()).isEqualTo(7);
+            assertThat(report.get("categories").has("visit")).isFalse();
+        }
+
+        @Test
+        void withoutTheTokenNobodyReadsTheStatistics() throws Exception {
+            HttpResponse<String> anonymous = report(null);
+            assertErrorFormat(anonymous, 403, body(anonymous));
+            assertThat(report("not-the-right-token").statusCode()).isEqualTo(403);
+        }
+
+        @Test
+        void unknownCategoriesAndOddNamesAreRejected() throws Exception {
+            HttpResponse<String> serverOnlyCategory = event("visitor", "unique");
+            assertErrorFormat(serverOnlyCategory, 400, body(serverOnlyCategory));
+            assertThat(event("scene", "with space").statusCode()).isEqualTo(400);
+            assertThat(event("scene", "x".repeat(61)).statusCode()).isEqualTo(400);
+            assertThat(post("/api/stats/events", "{}").statusCode()).isEqualTo(400);
+        }
+
+        @Test
+        void botsAreAnsweredButNotCounted() throws Exception {
+            HttpResponse<String> response = send(request("/api/stats/events")
+                    .header("Content-Type", "application/json")
+                    .header("User-Agent", "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)")
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"category\":\"scene\",\"name\":\"" + scene + "\"}")));
+            assertThat(response.statusCode()).isEqualTo(204);
+
+            assertThat(hits(body(report(STATS_TOKEN)), "scene", scene)).isZero();
         }
     }
 
@@ -343,7 +427,7 @@ class ApiIntegrationTest {
         void openApiDocumentationIsPublished() throws Exception {
             HttpResponse<String> response = get("/v3/api-docs");
             assertThat(response.statusCode()).isEqualTo(200);
-            assertThat(response.body()).contains("/api/comments");
+            assertThat(response.body()).contains("/api/comments").contains("/api/stats/events");
         }
     }
 

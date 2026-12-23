@@ -1,11 +1,22 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { AchievementStorageService } from './achievement-storage.service';
 import { Achievement } from '../models/achievement.model';
+import { StatsService } from './stats.service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AchievementService {
+  /** Quests that are an action of the visitor (the others are just "entered a house", counted as scenes). */
+  private static readonly TRACKED_ACTIONS: readonly (keyof Achievement)[] = [
+    'cvDownload',
+    'linkClick',
+    'phoneContact',
+    'guestBookComment',
+  ];
+
+  private readonly statsService = inject(StatsService);
+
   constructor(private achievementStorageService: AchievementStorageService) {}
 
   /**
@@ -24,6 +35,9 @@ export class AchievementService {
         const k = key as keyof Achievement;
         if (ach[k]) {
           merged[k] = true;
+          if (AchievementService.TRACKED_ACTIONS.includes(k)) {
+            this.statsService.track('action', k);
+          }
         }
       });
     });

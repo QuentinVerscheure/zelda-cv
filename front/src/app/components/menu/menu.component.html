@@ -121,10 +121,17 @@
           <h3 (click)="changeSection('noTime')">CV</h3>
           @if (!isSmartphone || currentSection === 'noTime') {
             <div>
-              <a href="assets/docs/CV.pdf" download="Verscheure-Quentin-CV">
+              <a
+                href="assets/docs/CV.pdf"
+                download="Verscheure-Quentin-CV"
+                (click)="statsService.track('action', 'cvDownloadMenu')"
+                >
                 <p class="clickable">- Télécharger le CV</p>
               </a>
             </div>
           }
+          <p class="privacy-note">
+            Mesure d'audience anonyme : de simples compteurs, sans cookie de suivi ni identifiant, et rien n'est transmis à un tiers.
+          </p>
         </div>
       </div>

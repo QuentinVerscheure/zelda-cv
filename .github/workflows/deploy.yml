@@ -71,12 +71,16 @@ jobs:
         run: |
           ssh-keyscan -H "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts
 
+      # STATS_TOKEN (optional repository secret, letters/digits/-/_ only): token asked by the /stats page.
+      # It is passed to docker compose only when the secret exists, so a value set in the .env of the VPS still works.
       - name: Deploy to VPS
+        env:
+          STATS_TOKEN: ${{ secrets.STATS_TOKEN }}
         run: |
           ssh -i ~/.ssh/deploy_key \
             "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
             "cd /opt/zelda-cv &&
              git pull --ff-only &&
              IMAGE_TAG=${{ github.sha }} docker compose -f compose.yaml -f compose.prod.yaml pull &&
-             IMAGE_TAG=${{ github.sha }} docker compose -f compose.yaml -f compose.prod.yaml up -d &&
+             ${STATS_TOKEN:+STATS_TOKEN='$STATS_TOKEN'} IMAGE_TAG=${{ github.sha }} docker compose -f compose.yaml -f compose.prod.yaml up -d &&
              IMAGE_TAG=${{ github.sha }} docker compose -f compose.yaml -f compose.prod.yaml ps"
