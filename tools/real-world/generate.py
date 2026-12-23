@@ -2,6 +2,7 @@
 
     python3 tools/real-world/generate.py            # the missing ones
     python3 tools/real-world/generate.py paris lyon # these ones, again
+    python3 tools/real-world/generate.py all        # every district, again
 
 For each district: downloads the OpenStreetMap data of its area once (main OpenStreetMap API, public
 Overpass servers as a fallback; kept in data/), runs render.py, then rewrites the list read by the game
@@ -102,6 +103,8 @@ def download(dest, path):
 def main():
     destinations = json.load(open(os.path.join(HERE, "destinations.json"), encoding="utf-8"))
     wanted = set(sys.argv[1:])
+    if wanted == {"all"}:
+        wanted = {d["id"] for d in destinations}
     failed = []
     for dest in destinations:
         out = os.path.join(ASSETS, dest["id"])
@@ -117,7 +120,10 @@ def main():
                 failed.append(dest["id"])
                 continue
         spawn = dest.get("spawn") or ([dest["lat"], dest["lon"]] if "lat" in dest else None)
-        command = [sys.executable, os.path.join(HERE, "render.py"), data, out, "--name", dest["name"], "--bbox", ",".join(str(v) for v in bbox_of(dest))]
+        if dest.get("expect"):                              # the coordinates are approximate: is the famous place really inside?
+            found = dest["expect"].lower() in gzip.open(data).read().decode("utf-8", "replace").lower()
+            print("check", dest["id"], "OK" if found else f"MISSING: no '{dest['expect']}' in the data", flush=True)
+        command = [sys.executable, os.path.join(HERE, "render.py"), data, out, "--name", f"{dest['city']}, {dest['name']}", "--bbox", ",".join(str(v) for v in bbox_of(dest))]
         if spawn:
             command += ["--spawn", f"{spawn[0]},{spawn[1]}"]
         print("render", dest["id"], flush=True)
@@ -128,7 +134,7 @@ def main():
         preview = out + "_apercu.png"
         if os.path.exists(preview):
             os.remove(preview)
-    listing = [{"id": d["id"], "name": d["name"], "bbox": bbox_of(d), "available": os.path.exists(os.path.join(ASSETS, d["id"], "map.json"))}
+    listing = [{"id": d["id"], "city": d["city"], "name": d["name"], "bbox": bbox_of(d), "available": os.path.exists(os.path.join(ASSETS, d["id"], "map.json"))}
                for d in destinations]
     with open(os.path.join(ASSETS, "destinations.json"), "w", encoding="utf-8") as out:
         json.dump(listing, out, ensure_ascii=False, indent=1)

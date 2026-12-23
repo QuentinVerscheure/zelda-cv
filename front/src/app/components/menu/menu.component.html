@@ -95,22 +95,25 @@
       @if (!isSmartphone || currentSection === 'travel') {
         <div class="travel">
           <ul>
-            @for (destination of travel.destinations(); track destination.id) {
-              @if (destination.available) {
-                <li [class.AchievementDone]="travel.district() === destination.id">
-                  <a class="clickable" (click)="travelToDistrict(destination.id)">{{ destination.name }}</a>
-                </li>
-              } @else {
-                <li class="coming">{{ destination.name }} (bientôt)</li>
-              }
+            @for (city of cities(); track city.name) {
+              <li [class.AchievementDone]="openCity === city.name">
+                <a class="clickable" (click)="toggleCity(city.name)">{{ city.name }}</a>
+                @if (openCity === city.name) {
+                  <ul>
+                    @for (place of city.places; track place.id) {
+                      @if (place.available) {
+                        <li [class.AchievementDone]="travel.district() === place.id">
+                          <a class="clickable" (click)="travelToDistrict(place.id)">{{ place.name }}</a>
+                        </li>
+                      } @else {
+                        <li class="coming">{{ place.name }} (bientôt)</li>
+                      }
+                    }
+                  </ul>
+                }
+              </li>
             }
           </ul>
-          @if (travel.places().length) {
-            <p>Dans le quartier :</p>
-            @for (place of travel.places(); track place.name) {
-              <p class="clickable" (click)="travelTo(place)">- {{ place.name }}</p>
-            }
-          }
           <p>Coordonnées :</p>
           <div class="coordinates">
             <input

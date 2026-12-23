@@ -1,7 +1,8 @@
 [
  {
   "id": "nantes",
-  "name": "Nantes, place du Commerce",
+  "city": "Nantes",
+  "name": "Place du Commerce",
   "bbox": [
    47.2112,
    -1.561,
@@ -11,8 +12,45 @@
   "available": true
  },
  {
+  "id": "nantes-chateau",
+  "city": "Nantes",
+  "name": "Château des ducs de Bretagne",
+  "bbox": [
+   47.214065,
+   -1.552376,
+   47.218135,
+   -1.546424
+  ],
+  "available": false
+ },
+ {
+  "id": "nantes-gare",
+  "city": "Nantes",
+  "name": "Gare de Nantes",
+  "bbox": [
+   47.215465,
+   -1.544976,
+   47.219535,
+   -1.539024
+  ],
+  "available": false
+ },
+ {
+  "id": "nantes-machines",
+  "city": "Nantes",
+  "name": "Les Machines de l'île",
+  "bbox": [
+   47.204265,
+   -1.567475,
+   47.208335,
+   -1.561525
+  ],
+  "available": false
+ },
+ {
   "id": "paris",
-  "name": "Paris, tour Eiffel",
+  "city": "Paris",
+  "name": "Tour Eiffel",
   "bbox": [
    48.856365,
    2.291428,
@@ -22,8 +60,57 @@
   "available": true
  },
  {
+  "id": "paris-notre-dame",
+  "city": "Paris",
+  "name": "Notre-Dame",
+  "bbox": [
+   48.850965,
+   2.346828,
+   48.855035,
+   2.352972
+  ],
+  "available": false
+ },
+ {
+  "id": "paris-arc-de-triomphe",
+  "city": "Paris",
+  "name": "Arc de Triomphe",
+  "bbox": [
+   48.871765,
+   2.291927,
+   48.875835,
+   2.298073
+  ],
+  "available": false
+ },
+ {
+  "id": "paris-louvre",
+  "city": "Paris",
+  "name": "Musée du Louvre",
+  "bbox": [
+   48.858965,
+   2.332728,
+   48.863035,
+   2.338872
+  ],
+  "available": false
+ },
+ {
+  "id": "paris-sacre-coeur",
+  "city": "Paris",
+  "name": "Sacré-Cœur",
+  "bbox": [
+   48.884665,
+   2.340026,
+   48.888735,
+   2.346174
+  ],
+  "available": false
+ },
+ {
   "id": "lyon",
-  "name": "Lyon, place Bellecour",
+  "city": "Lyon",
+  "name": "Place Bellecour",
   "bbox": [
    45.755765,
    4.829103,
@@ -33,8 +120,57 @@
   "available": true
  },
  {
+  "id": "lyon-vieux-lyon",
+  "city": "Lyon",
+  "name": "Vieux Lyon, cathédrale Saint-Jean",
+  "bbox": [
+   45.758665,
+   4.824303,
+   45.762735,
+   4.830097
+  ],
+  "available": false
+ },
+ {
+  "id": "lyon-fourviere",
+  "city": "Lyon",
+  "name": "Basilique de Fourvière",
+  "bbox": [
+   45.760265,
+   4.819703,
+   45.764335,
+   4.825497
+  ],
+  "available": false
+ },
+ {
+  "id": "lyon-terreaux",
+  "city": "Lyon",
+  "name": "Place des Terreaux",
+  "bbox": [
+   45.765565,
+   4.830703,
+   45.769635,
+   4.836497
+  ],
+  "available": false
+ },
+ {
+  "id": "lyon-part-dieu",
+  "city": "Lyon",
+  "name": "Gare de la Part-Dieu",
+  "bbox": [
+   45.758565,
+   4.856503,
+   45.762635,
+   4.862297
+  ],
+  "available": false
+ },
+ {
   "id": "marseille",
-  "name": "Marseille, Vieux-Port",
+  "city": "Marseille",
+  "name": "Vieux-Port",
   "bbox": [
    43.293065,
    5.371223,
@@ -44,8 +180,45 @@
   "available": true
  },
  {
+  "id": "marseille-bonne-mere",
+  "city": "Marseille",
+  "name": "Notre-Dame de la Garde",
+  "bbox": [
+   43.281965,
+   5.368423,
+   43.286035,
+   5.373977
+  ],
+  "available": false
+ },
+ {
+  "id": "marseille-mucem",
+  "city": "Marseille",
+  "name": "Mucem et fort Saint-Jean",
+  "bbox": [
+   43.294465,
+   5.358223,
+   43.298535,
+   5.363777
+  ],
+  "available": false
+ },
+ {
+  "id": "marseille-saint-charles",
+  "city": "Marseille",
+  "name": "Gare Saint-Charles",
+  "bbox": [
+   43.300665,
+   5.377823,
+   43.304735,
+   5.383377
+  ],
+  "available": false
+ },
+ {
   "id": "bordeaux",
-  "name": "Bordeaux, place de la Bourse",
+  "city": "Bordeaux",
+  "name": "Place de la Bourse",
   "bbox": [
    44.839365,
    -0.572751,
@@ -55,8 +228,57 @@
   "available": true
  },
  {
+  "id": "bordeaux-quinconces",
+  "city": "Bordeaux",
+  "name": "Place des Quinconces",
+  "bbox": [
+   44.843465,
+   -0.577151,
+   44.847535,
+   -0.571449
+  ],
+  "available": false
+ },
+ {
+  "id": "bordeaux-pey-berland",
+  "city": "Bordeaux",
+  "name": "Cathédrale Saint-André",
+  "bbox": [
+   44.835765,
+   -0.58055,
+   44.839835,
+   -0.57485
+  ],
+  "available": false
+ },
+ {
+  "id": "bordeaux-gare",
+  "city": "Bordeaux",
+  "name": "Gare Saint-Jean",
+  "bbox": [
+   44.824165,
+   -0.55905,
+   44.828235,
+   -0.55335
+  ],
+  "available": false
+ },
+ {
+  "id": "bordeaux-cite-du-vin",
+  "city": "Bordeaux",
+  "name": "Cité du Vin",
+  "bbox": [
+   44.860265,
+   -0.553152,
+   44.864335,
+   -0.547448
+  ],
+  "available": false
+ },
+ {
   "id": "lille",
-  "name": "Lille, Grand-Place",
+  "city": "Lille",
+  "name": "Grand-Place",
   "bbox": [
    50.634565,
    3.060313,
@@ -66,8 +288,45 @@
   "available": true
  },
  {
+  "id": "lille-gare",
+  "city": "Lille",
+  "name": "Gare Lille-Flandres",
+  "bbox": [
+   50.634265,
+   3.067313,
+   50.638335,
+   3.073687
+  ],
+  "available": false
+ },
+ {
+  "id": "lille-vieux-lille",
+  "city": "Lille",
+  "name": "Vieux-Lille, Notre-Dame de la Treille",
+  "bbox": [
+   50.637965,
+   3.059013,
+   50.642035,
+   3.065387
+  ],
+  "available": false
+ },
+ {
+  "id": "lille-beaux-arts",
+  "city": "Lille",
+  "name": "Palais des Beaux-Arts",
+  "bbox": [
+   50.628665,
+   3.059314,
+   50.632735,
+   3.065686
+  ],
+  "available": false
+ },
+ {
   "id": "strasbourg",
-  "name": "Strasbourg, cathédrale",
+  "city": "Strasbourg",
+  "name": "Cathédrale Notre-Dame",
   "bbox": [
    48.579765,
    7.747845,
@@ -77,14 +336,51 @@
   "available": true
  },
  {
-  "id": "mont-saint-michel",
-  "name": "Mont-Saint-Michel",
+  "id": "strasbourg-petite-france",
+  "city": "Strasbourg",
+  "name": "Petite France",
   "bbox": [
-   48.633965,
-   -1.514559,
-   48.638035,
-   -1.508441
+   48.577965,
+   7.738345,
+   48.582035,
+   7.744455
   ],
-  "available": true
+  "available": false
+ },
+ {
+  "id": "strasbourg-kleber",
+  "city": "Strasbourg",
+  "name": "Place Kléber",
+  "bbox": [
+   48.581465,
+   7.742745,
+   48.585535,
+   7.748855
+  ],
+  "available": false
+ },
+ {
+  "id": "strasbourg-gare",
+  "city": "Strasbourg",
+  "name": "Gare de Strasbourg",
+  "bbox": [
+   48.583165,
+   7.731245,
+   48.587235,
+   7.737355
+  ],
+  "available": false
+ },
+ {
+  "id": "strasbourg-parlement",
+  "city": "Strasbourg",
+  "name": "Parlement européen",
+  "bbox": [
+   48.595465,
+   7.765744,
+   48.599535,
+   7.771856
+  ],
+  "available": false
  }
 ]

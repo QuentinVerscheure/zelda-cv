@@ -771,7 +771,15 @@ solid |= (cell(foot) > 0.3) | (cell(G == WATER) > 0.5) | (cell(solid_px) > 0.15)
 
 # point d'arrivée : la case libre la plus proche du point demandé (par défaut le centre)
 sx, sy = proj(*(float(v) for v in ARGS.spawn.split(","))) if ARGS.spawn else (W / 2, H / 2)
-free = ~solid
+# poches fermées (cours intérieures, enclos) : seule la plus grande zone libre d'un seul tenant reste
+# franchissable, pour qu'on ne puisse ni y arriver ni s'y retrouver enfermé
+flab, fn = ndimage.label(~solid_fine)
+if fn > 1:
+    sizes_f = ndimage.sum(~solid_fine, flab, range(1, fn + 1))
+    main_f = int(np.argmax(sizes_f)) + 1
+    solid_fine |= flab != main_f
+    solid |= solid_fine.reshape(CH, T // CT, CW, T // CT).all((1, 3))
+free = ~solid & ~solid_fine.reshape(CH, T // CT, CW, T // CT).any((1, 3))
 fl, _n = ndimage.label(free)
 best = None
 for r in range(0, 80):

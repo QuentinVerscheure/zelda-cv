@@ -13,7 +13,9 @@ describe**. Every drawing is made by the code of this folder (no imported image,
 
 ## Districts
 
-`destinations.json` lists the districts: an id, a name, and either a centre (`lat`, `lon`: a square
+`destinations.json` lists the districts: an id, a city (the menu groups the districts by city), the
+name of the famous place, an optional `expect` (a word that must appear in the downloaded data: the
+coordinates are approximate, the log says `check <id> OK` or `MISSING`), and either a centre (`lat`, `lon`: a square
 of 450 m is taken around it) or an explicit `bbox`. `generate.py` downloads the OpenStreetMap data
 of each missing district (one request to the public Overpass API, kept in `data/`), runs
 `render.py`, and rewrites `front/src/assets/game/realworld/destinations.json`, the list read by
