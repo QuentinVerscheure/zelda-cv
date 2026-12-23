@@ -363,7 +363,7 @@ for b in buildings:                                        # commerce qui occupe
         b["shops"].append((int((min(xs) + max(xs)) / 2), fam, b["t"].get("name", ""), False, 0))
 
 BL = np.zeros((H, W, 4), np.uint8)                         # tous les bâtiments, peints du nord au sud
-signs_done = []
+labels = []
 stats = {"shops": 0, "names": 0}
 
 
@@ -483,22 +483,13 @@ def paint_building(b):
             aw = zone & (z >= 14) & (z <= 18)
             wc[aw] = np.where((((Ui - su + 64) // 4) % 2 == 0)[..., None], np.array(c1, float), np.array(c2, float))[aw]
             wc[aw & ((z == 18) | (z == 14))] = 0
-        if name and fam != "vide" and ob >= 0.8 and levels >= 2:
-            txt = B.text(name)
-            sw = txt.width + 6
-            ua = su - sw // 2
-            if sw <= 76 and (wall & (z == 24) & (Ui == ua)).any() and (wall & (z == 24) & (Ui == ua + sw - 1)).any() \
-                    and not any(abs(su - p) < (sw + q) // 2 + 2 for p, q in b.setdefault("signs", [])):
-                b["signs"].append((su, sw))
-                board = wall & (Ui >= ua) & (Ui < ua + sw) & (z >= 20) & (z <= 28)
-                wc[board] = (56, 64, 80)
-                wc[board & ((z == 20) | (z == 28) | (Ui == ua) | (Ui == ua + sw - 1))] = 0
-                ta = np.array(txt)[..., 3] > 0
-                for j in range(5):
-                    for i in range(txt.width):
-                        if ta[j, i]:
-                            wc[wall & (Ui == ua + 3 + i) & (z == 26 - j)] = (240, 240, 232)
-                stats["names"] += 1
+        if name and fam != "vide":                              # le nom n'est pas dessiné : la scène l'affiche en clair à l'approche
+            at = wall & (Ui >= su - 1) & (Ui <= su + 1) & (z >= 19) & (z <= 21)
+            if not at.any():
+                at = zone & (z >= 14)
+            ys_l, xs_l = np.nonzero(at)
+            labels.append({"name": name, "x": int(xs_l.mean()) + x0, "y": int(ys_l.min()) + y0})
+            stats["names"] += 1
         if seating:
             terraces.append((sx - 6, ys_ + 30))
 
@@ -738,11 +729,6 @@ for r in range(0, 30):
                 best = (cx, cy)
 spawn = best
 reach = (fl == fl[spawn[1], spawn[0]])
-portal = A.art(["....kkkkkkkk....", "..kkllllllllkk..", ".kllSSSSSSSSllk.", "kllSSwwwwwwSSllk", "klSSwwSSSSwwSSlk", "klSSwSSSSSSwSSlk", "klSSwwSSSSwwSSlk",
-                "kllSSwwwwwwSSllk", ".kllSSSSSSSSllk.", "..kkllllllllkk..", "....kkkkkkkk...."])
-pcx, pcy = spawn[0], spawn[1] + 2                            # dalle de retour vers l'île, deux cases sous l'arrivée
-put(ground_rgba, portal, pcx * T, pcy * T + 3)
-
 os.makedirs(OUT, exist_ok=True)
 CHUNK = 1024
 
@@ -797,10 +783,10 @@ for t, ll, wid in ways:
     if t.get("name") and closed(ll) and (t.get("place") == "square" or (t.get("highway") == "pedestrian" and "Place" in t["name"]) or t.get("leisure") in ("park", "garden")):
         places.append({"name": t["name"], "x": int(sum(p[0] for p in ll) / len(ll)), "y": int(sum(p[1] for p in ll) / len(ll))})
 meta = {"name": "Nantes, place du Commerce", "width": W, "height": H, "tile": CT, "metersPerTile": CELL_M, "lat": LAT0, "lon": LON0,
-        "spawn": {"x": spawn[0] * T + 8, "y": spawn[1] * T + 8}, "portal": {"x": pcx * T, "y": pcy * T},
+        "spawn": {"x": spawn[0] * T + 8, "y": spawn[1] * T + 8},
         "ground": chunks, "top": tops, "overAtlases": len(atlases), "over": overs,
         "collision": ["".join("1" if v else "0" for v in row) for row in solid_fine],
-        "places": places, "attribution": "Données : OpenStreetMap et ses contributeurs"}
+        "places": sorted(places, key=lambda p: p["name"]), "labels": labels, "attribution": "Données : OpenStreetMap et ses contributeurs"}
 json.dump(meta, open(os.path.join(OUT, "map.json"), "w"), ensure_ascii=False, separators=(",", ":"))
 
 full = Image.fromarray(ground_rgba, "RGBA")
