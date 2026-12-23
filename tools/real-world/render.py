@@ -215,6 +215,11 @@ if coast:                                                  # mer : OSM trace la 
     sea = (votes > 0)[clab] & (clab > 0)
     water |= sea | (cm & ndimage.binary_dilation(sea, iterations=3))
 G[water & ~F_ALL] = WATER
+for t, ll, wid in ways:                                    # ponts et passerelles : on marche au-dessus de l'eau
+    hw = t.get("highway")
+    if (hw in CARS or hw in WALK) and t.get("bridge") not in (None, "no") and not under(t):
+        m = line_mask(ll, int((CARS.get(hw) or WALK[hw]) * PPM))
+        G[m & water] = SURF.get(t.get("surface"), ASPHALT if hw in CARS else WOOD if hw in ("footway", "path", "steps") else SLAB)
 small = (G != 255) | F_ALL                                 # sol par défaut : trottoir en ville, herbe loin de tout
 far = ndimage.distance_transform_edt(~small[::8, ::8]) * 8 > 30 * PPM
 G[(G == 255) & np.kron(far, np.ones((8, 8), bool))[:H, :W]] = GRASS
@@ -788,13 +793,23 @@ if fn > 1:
     solid |= solid_fine.reshape(CH, T // CT, CW, T // CT).all((1, 3))
 free = ~solid & ~solid_fine.reshape(CH, T // CT, CW, T // CT).any((1, 3))
 fl, _n = ndimage.label(free)
+if _n:                                                     # on arrive dans une grande zone, jamais dans un recoin
+    sizes_z = ndimage.sum(free, fl, range(1, _n + 1))
+    big = np.nonzero(sizes_z >= 0.15 * sizes_z.sum())[0] + 1
+    arrival = np.isin(fl, big if len(big) else [int(np.argmax(sizes_z)) + 1])
+else:
+    arrival = free
 best = None
-for r in range(0, 80):
+for r in range(0, max(CW, CH)):
     for dy in range(-r, r + 1):
         for dx in range(-r, r + 1):
+            if max(abs(dx), abs(dy)) != r:
+                continue
             cx, cy = int(sx) // T + dx, int(sy) // T + dy
-            if best is None and 1 <= cx < CW - 1 and 1 <= cy < CH - 1 and free[cy - 1:cy + 2, cx - 1:cx + 2].all() and not occ[cy - 1:cy + 2, cx - 1:cx + 2].any():
+            if best is None and 1 <= cx < CW - 1 and 1 <= cy < CH - 1 and arrival[cy - 1:cy + 2, cx - 1:cx + 2].all() and not occ[cy - 1:cy + 2, cx - 1:cx + 2].any():
                 best = (cx, cy)
+    if best:
+        break
 spawn = best
 reach = (fl == fl[spawn[1], spawn[0]])
 os.makedirs(OUT, exist_ok=True)
