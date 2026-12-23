@@ -104,6 +104,7 @@ export class SceneWorldService extends Phaser.Scene {
       'portfolioHouse',
       'contactHouse',
       'guestBookHouse',
+      'boat',
     ];
     houseNames.forEach((house) => {
       this.load.image(house, 'assets/game/hitbox.png');
@@ -156,6 +157,8 @@ export class SceneWorldService extends Phaser.Scene {
       ['portfolioHouse', 'scenePortfolio1', 1112, 1039],
       ['contactHouse', 'sceneContact', 953, 1040],
       ['guestBookHouse', 'sceneGuestBook1', 808, 1055],
+      // on the gangway of the boat: sails to the real world map
+      ['boat', 'sceneRealWorld', 1194, 958],
     ];
 
     for (const data of sceneTransitionCollisionData) {

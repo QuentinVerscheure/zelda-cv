@@ -29,6 +29,7 @@ const SECTIONS: readonly { category: string; title: string; hint: string }[] = [
 
 const LABELS: Record<string, string> = {
   sceneWorld: 'L’île',
+  sceneRealWorld: 'Le monde réel (bateau)',
   scenePlayerHouse: 'Maison du joueur',
   sceneCV: 'Maison CV',
   scenePortfolio1: 'Maison portfolio',
