@@ -746,7 +746,13 @@ for ll, wid in lattices:                                    # treillis de fer au
     top[rim] = (84, 62, 52, 255)
 
 # ---------------------------------------------------------------- 4. calques, collisions, export
-foot = F_ALL
+# passages sous les immeubles (porches, arcades) : on y marche, et l'immeuble passe au-dessus du joueur
+passage = np.zeros((H, W), bool)
+for t, ll, wid in ways:
+    hw = t.get("highway")
+    if (hw in CARS or hw in WALK) and (t.get("tunnel") == "building_passage" or t.get("covered") in ("yes", "arcade", "colonnade")):
+        passage |= line_mask(ll, max(24, int((CARS.get(hw) or WALK[hw]) * PPM)))
+foot = F_ALL & ~passage
 under_b = (BL[..., 3] > 0) & foot                          # partie d'un bâtiment sur sa propre emprise : sous le joueur
 over_b = (BL[..., 3] > 0) & ~foot                          # partie qui dépasse derrière : devant le joueur
 ground_rgba[under_b] = BL[under_b]
@@ -765,19 +771,20 @@ for i, sl in enumerate(objs):
 
 CT = 8                                                     # grille de collision deux fois plus fine que les tuiles : les ruelles restent franchissables
 fine = lambda m: m.reshape(CH * T // CT, CT, CW * T // CT, CT).mean((1, 3))
-solid_fine = np.kron(solid, np.ones((T // CT, T // CT), bool)) | (fine(foot) > 0.5) | (fine(G == WATER) > 0.5) | (fine(solid_px) > 0.2)
+solid_fine = (np.kron(solid, np.ones((T // CT, T // CT), bool)) & ~(fine(passage) > 0.5)) | (fine(foot) > 0.5) | (fine(G == WATER) > 0.5) | (fine(solid_px) > 0.2)
 cell = lambda m: m.reshape(CH, T, CW, T).mean((1, 3))
 solid |= (cell(foot) > 0.3) | (cell(G == WATER) > 0.5) | (cell(solid_px) > 0.15)
 
 # point d'arrivée : la case libre la plus proche du point demandé (par défaut le centre)
 sx, sy = proj(*(float(v) for v in ARGS.spawn.split(","))) if ARGS.spawn else (W / 2, H / 2)
-# poches fermées (cours intérieures, enclos) : seule la plus grande zone libre d'un seul tenant reste
-# franchissable, pour qu'on ne puisse ni y arriver ni s'y retrouver enfermé
+# petites poches fermées (cours intérieures, enclos) : rendues infranchissables, pour qu'on ne puisse ni
+# y arriver ni s'y retrouver enfermé. Les grandes zones séparées (deux côtés d'une voie ferrée) restent.
 flab, fn = ndimage.label(~solid_fine)
 if fn > 1:
     sizes_f = ndimage.sum(~solid_fine, flab, range(1, fn + 1))
-    main_f = int(np.argmax(sizes_f)) + 1
-    solid_fine |= flab != main_f
+    small_f = np.concatenate([[False], sizes_f < max(600, 0.03 * sizes_f.sum())])
+    small_f[int(np.argmax(sizes_f)) + 1] = False
+    solid_fine |= small_f[flab]
     solid |= solid_fine.reshape(CH, T // CT, CW, T // CT).all((1, 3))
 free = ~solid & ~solid_fine.reshape(CH, T // CT, CW, T // CT).any((1, 3))
 fl, _n = ndimage.label(free)
