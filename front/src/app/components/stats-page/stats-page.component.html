@@ -1,0 +1,92 @@
+<main class="stats">
+  <header>
+    <h1>Statistiques du site</h1>
+    <a routerLink="/game/world">← Retour au jeu</a>
+  </header>
+
+  @if (!report()) {
+    <form (submit)="submit($event, tokenInput.value)">
+      <label for="stats-token">Jeton des statistiques</label>
+      <input
+        #tokenInput
+        id="stats-token"
+        name="password"
+        type="password"
+        autocomplete="current-password"
+        [value]="token()"
+        />
+      <button type="submit" [disabled]="loading()">Afficher</button>
+    </form>
+  }
+
+  @if (loading()) {
+    <p role="status">Chargement…</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (report(); as stats) {
+    <nav aria-label="Période">
+      @for (period of periods; track period) {
+        <button type="button" [class.selected]="period === days()" (click)="selectPeriod(period)">
+          {{ period }} jours
+        </button>
+      }
+    </nav>
+    <p class="hint">Du {{ frenchDate(stats.from) }} au {{ frenchDate(stats.to) }}.</p>
+
+    <section class="totals">
+      <div>
+        <strong>{{ stats.visits }}</strong>
+        <span>visites</span>
+      </div>
+      <div>
+        <strong>{{ stats.uniqueVisitors }}</strong>
+        <span>visiteurs uniques par jour, cumulés</span>
+      </div>
+    </section>
+    <p class="hint">
+      Une visite = un chargement du site. Les robots ne sont pas comptés. Un visiteur est reconnu pendant une
+      journée seulement : la même personne revenue deux jours différents compte deux fois.
+    </p>
+
+    <section>
+      <h2>Visites par jour</h2>
+      <div class="chart" role="img" [attr.aria-label]="'Visites par jour du ' + frenchDate(stats.from) + ' au ' + frenchDate(stats.to)">
+        @for (day of stats.days; track day.day) {
+          <span
+            [style.height.%]="(day.visits / busiestDay()) * 100"
+            [title]="frenchDate(day.day) + ' : ' + day.visits + ' visites, ' + day.uniqueVisitors + ' visiteurs'"
+          ></span>
+        }
+      </div>
+    </section>
+
+    @for (section of sections(); track section.title) {
+      <section>
+        <h2>{{ section.title }}</h2>
+        <p class="hint">{{ section.hint }}</p>
+        <table>
+          <tbody>
+            @for (row of section.rows; track row.label) {
+              <tr>
+                <th scope="row">
+                  {{ row.label }}
+                  <span class="bar" [style.width.%]="row.percent"></span>
+                </th>
+                <td>{{ row.hits }}</td>
+                <td>{{ row.percent }} %</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+    @if (!sections().length) {
+      <p>Aucune visite enregistrée sur cette période.</p>
+    }
+
+    <button type="button" class="forget" (click)="forgetToken()">Oublier le jeton sur cet appareil</button>
+  }
+</main>

@@ -19,8 +19,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Per-IP rate limit on the endpoints that write data (guestbook and contact mail), to slow down
- * scripts calling the API directly. The client IP comes from request.getRemoteAddr(), which
+ * Per-IP rate limit on the endpoints that write data (guestbook, contact mail, usage statistics)
+ * and on reading the statistics (token guessing), to slow down scripts calling the API directly. The client IP comes from request.getRemoteAddr(), which
  * Tomcat resolves from X-Forwarded-For set by the trusted reverse proxies
  * (server.forward-headers-strategy=native).
  */
@@ -32,32 +32,43 @@ public class RateLimitInterceptor implements HandlerInterceptor {
     private final int commentCreatePerHour;
     private final int commentEditPerHour;
     private final int mailPerHour;
+    private final int statsEventPerHour;
+    private final int statsReadPerHour;
 
     public RateLimitInterceptor(
             RateLimiter rateLimiter,
             ObjectMapper objectMapper,
             @Value("${app.rate-limit.comment-create-per-hour:5}") int commentCreatePerHour,
             @Value("${app.rate-limit.comment-edit-per-hour:120}") int commentEditPerHour,
-            @Value("${app.rate-limit.mail-per-hour:3}") int mailPerHour) {
+            @Value("${app.rate-limit.mail-per-hour:3}") int mailPerHour,
+            @Value("${app.rate-limit.stats-event-per-hour:300}") int statsEventPerHour,
+            @Value("${app.rate-limit.stats-read-per-hour:30}") int statsReadPerHour) {
         this.rateLimiter = rateLimiter;
         this.objectMapper = objectMapper;
         this.commentCreatePerHour = commentCreatePerHour;
         this.commentEditPerHour = commentEditPerHour;
         this.mailPerHour = mailPerHour;
+        this.statsEventPerHour = statsEventPerHour;
+        this.statsReadPerHour = statsReadPerHour;
     }
 
     @Override
     public boolean preHandle(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
             @NonNull Object handler) throws IOException {
         String method = request.getMethod();
-        if (HttpMethod.GET.matches(method) || HttpMethod.OPTIONS.matches(method) || HttpMethod.HEAD.matches(method)) {
-            return true;
-        }
-
         String path = request.getRequestURI().substring(request.getContextPath().length());
         String bucket;
         int limit;
-        if (path.startsWith("/api/sendMailToOwner")) {
+        if (HttpMethod.GET.matches(method) && (path.equals("/api/stats") || path.equals("/api/stats/"))) {
+            // the only rate-limited read: it is protected by a token that must not be guessable by brute force
+            bucket = "stats-read";
+            limit = statsReadPerHour;
+        } else if (HttpMethod.GET.matches(method) || HttpMethod.OPTIONS.matches(method) || HttpMethod.HEAD.matches(method)) {
+            return true;
+        } else if (path.startsWith("/api/stats/events")) {
+            bucket = "stats-event";
+            limit = statsEventPerHour;
+        } else if (path.startsWith("/api/sendMailToOwner")) {
             bucket = "mail";
             limit = mailPerHour;
         } else if (HttpMethod.POST.matches(method) && (path.equals("/api/comments") || path.equals("/api/comments/"))) {

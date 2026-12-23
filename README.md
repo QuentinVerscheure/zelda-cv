@@ -233,6 +233,15 @@ Write endpoints (guestbook and contact form) are rate limited per IP, and every 
 
 Achievements are stored client-side only, in a cookie.
 
+## Usage statistics
+
+The site measures its own audience without any third-party service, cookie banner or tracker:
+
+- The browser tells the backend what a visit did (`POST /api/stats/events`): site opened, house entered, CV downloaded, dark mode switched on, time spent by steps (30 s, 2 min, 10 min), kind of device, and the domain the visitor comes from. Each of these is sent at most once per page load.
+- The backend only keeps **daily counters** (table `usage_stat`): no IP address, no cookie, no visitor identifier is stored. Unique visitors are counted with a salted hash of "IP + user agent" kept in memory for the current day only; the salt changes every day and is never written anywhere.
+- Bots are ignored, visitors with *Do Not Track* or *Global Privacy Control* are not measured, and counters older than 25 months are deleted.
+- The numbers are read on the `/stats` page of the site (or `GET /api/stats`), with the token set in `STATS_TOKEN` (16 characters or more). In production the token comes from the `STATS_TOKEN` secret of the GitHub repository, passed by the deployment workflow; without a token, reading is disabled.
+
 ## Database
 
 Persistence is handled with Spring Data JPA and MySQL. The schema is versioned with **Flyway** (`back/src/main/resources/db/migration`): migrations run automatically when the backend starts, so a deployment never requires a manual database operation. Hibernate only validates that the entities match the schema.
@@ -243,7 +252,7 @@ In production, MySQL data is stored in a persistent Docker volume so application
 
 - HTTPS termination through Nginx.
 - No user accounts or stored personal passwords; guestbook passwords are random values stored as SHA-256 hashes.
-- Per-IP rate limiting on the write endpoints; the real client IP is forwarded by the reverse proxies (`X-Forwarded-For`) and only trusted from private addresses.
+- Per-IP rate limiting on the write endpoints and on reading the statistics; the real client IP is forwarded by the reverse proxies (`X-Forwarded-For`) and only trusted from private addresses.
 - Backend and database ports are not publicly exposed.
 - SSH password authentication is disabled on the VPS; key-based authentication is used.
 - Root cannot authenticate directly over SSH with a password.

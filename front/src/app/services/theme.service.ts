@@ -1,5 +1,7 @@
 import { DOCUMENT, Injectable, computed, effect, inject, signal } from '@angular/core';
 
+import { StatsService } from './stats.service';
+
 export type Theme = 'light' | 'dark';
 
 /**
@@ -18,6 +20,7 @@ export class ThemeService {
   private static readonly DARK_SUFFIX = '_dark';
 
   private readonly document = inject(DOCUMENT);
+  private readonly statsService = inject(StatsService);
 
   readonly theme = signal<Theme>(ThemeService.read());
   readonly isDark = computed(() => this.theme() === 'dark');
@@ -36,6 +39,9 @@ export class ThemeService {
 
   set(theme: Theme) {
     this.theme.set(theme);
+    if (theme === 'dark') {
+      this.statsService.track('action', 'darkMode');
+    }
     try {
       localStorage.setItem(ThemeService.STORAGE_KEY, theme);
     } catch {
