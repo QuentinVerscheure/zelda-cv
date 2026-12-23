@@ -21,7 +21,7 @@
    47.218135,
    -1.546424
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "nantes-gare",
@@ -33,7 +33,7 @@
    47.219535,
    -1.539024
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "nantes-machines",
@@ -45,7 +45,7 @@
    47.208335,
    -1.561525
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "paris",
@@ -69,7 +69,7 @@
    48.855035,
    2.352972
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "paris-arc-de-triomphe",
@@ -81,7 +81,7 @@
    48.875835,
    2.298073
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "paris-louvre",
@@ -93,7 +93,7 @@
    48.863035,
    2.338872
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "paris-sacre-coeur",
@@ -105,7 +105,7 @@
    48.888735,
    2.346174
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "lyon",
@@ -129,7 +129,7 @@
    45.762735,
    4.830097
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "lyon-fourviere",
@@ -141,7 +141,7 @@
    45.764335,
    4.825497
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "lyon-terreaux",
@@ -153,7 +153,7 @@
    45.769635,
    4.836497
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "lyon-part-dieu",
@@ -165,7 +165,7 @@
    45.762635,
    4.862297
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "marseille",
@@ -189,7 +189,7 @@
    43.286035,
    5.373977
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "marseille-mucem",
@@ -201,7 +201,7 @@
    43.298535,
    5.363777
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "marseille-saint-charles",
@@ -213,7 +213,7 @@
    43.304735,
    5.383377
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "bordeaux",
@@ -237,7 +237,7 @@
    44.847535,
    -0.571449
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "bordeaux-pey-berland",
@@ -249,7 +249,7 @@
    44.839835,
    -0.57485
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "bordeaux-gare",
@@ -261,7 +261,7 @@
    44.828235,
    -0.55335
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "bordeaux-cite-du-vin",
@@ -273,7 +273,7 @@
    44.864335,
    -0.547448
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "lille",
@@ -297,7 +297,7 @@
    50.638335,
    3.073687
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "lille-vieux-lille",
@@ -309,7 +309,7 @@
    50.642035,
    3.065387
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "lille-beaux-arts",
@@ -321,7 +321,7 @@
    50.632735,
    3.065686
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "strasbourg",
@@ -345,7 +345,7 @@
    48.582035,
    7.744455
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "strasbourg-kleber",
@@ -357,7 +357,7 @@
    48.585535,
    7.748855
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "strasbourg-gare",
@@ -369,7 +369,7 @@
    48.587235,
    7.737355
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "strasbourg-parlement",
@@ -381,6 +381,6 @@
    48.599535,
    7.771856
   ],
-  "available": false
+  "available": true
  }
 ]
