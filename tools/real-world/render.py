@@ -521,9 +521,12 @@ def paint_building(b):
             at = wall & (Ui >= su - 1) & (Ui <= su + 1) & (z >= 19) & (z <= 21)
             if not at.any():
                 at = zone & (z >= 14)
+            if not at.any():
+                at = zone
             ys_l, xs_l = np.nonzero(at)
-            labels.append({"name": name, "x": int(xs_l.mean()) + x0, "y": int(ys_l.min()) + y0})
-            stats["names"] += 1
+            if len(xs_l):
+                labels.append({"name": name, "x": int(xs_l.mean()) + x0, "y": int(ys_l.min()) + y0})
+                stats["names"] += 1
         if seating:
             terraces.append((sx - 6, ys_ + 30))
 

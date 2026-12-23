@@ -121,7 +121,10 @@ def main():
         if spawn:
             command += ["--spawn", f"{spawn[0]},{spawn[1]}"]
         print("render", dest["id"], flush=True)
-        subprocess.run(command, check=True)
+        if subprocess.run(command).returncode != 0:      # keep going: the other districts are still drawn
+            print("FAILED render", dest["id"], flush=True)
+            failed.append(dest["id"])
+            continue
         preview = out + "_apercu.png"
         if os.path.exists(preview):
             os.remove(preview)
@@ -131,6 +134,8 @@ def main():
         json.dump(listing, out, ensure_ascii=False, indent=1)
         out.write("\n")
     print("available:", [d["id"] for d in listing if d["available"]], "| failed:", failed)
+    if failed:
+        sys.exit(f"districts not generated: {failed}")
 
 
 if __name__ == "__main__":
