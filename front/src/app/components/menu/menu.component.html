@@ -93,16 +93,45 @@
       }
       <h3 (click)="changeSection('travel')">Voyager</h3>
       @if (!isSmartphone || currentSection === 'travel') {
-        <div>
+        <div class="travel">
           <ul>
-            <li><a routerLink="/game/world">Retour sur l'île</a></li>
-            <li><a routerLink="/game/realworld">Nantes (par le bateau)</a></li>
+            <li><a routerLink="/game/realworld">Nantes, place du Commerce</a></li>
+            @for (city of comingDestinations; track city) {
+              <li class="coming">{{ city }} (bientôt)</li>
+            }
           </ul>
           @if (travel.places().length) {
-            <p>Se rendre :</p>
+            <p>Dans le quartier :</p>
             @for (place of travel.places(); track place.name) {
               <p class="clickable" (click)="travelTo(place)">- {{ place.name }}</p>
             }
+          }
+          <p>Coordonnées :</p>
+          <div class="coordinates">
+            <input
+              type="text"
+              inputmode="decimal"
+              placeholder="Latitude (47.2133)"
+              aria-label="Latitude"
+              autocomplete="off"
+              [value]="latitude"
+              (input)="latitude = $any($event.target).value"
+              appGameTextInput
+              />
+            <input
+              type="text"
+              inputmode="decimal"
+              placeholder="Longitude (-1.5580)"
+              aria-label="Longitude"
+              autocomplete="off"
+              [value]="longitude"
+              (input)="longitude = $any($event.target).value"
+              appGameTextInput
+              />
+            <button type="button" (click)="travelToCoordinates()">Y aller</button>
+          </div>
+          @if (travelMessage) {
+            <small role="status">{{ travelMessage }}</small>
           }
         </div>
       }
@@ -145,8 +174,5 @@
               </a>
             </div>
           }
-          <p class="privacy-note">
-            Mesure d'audience anonyme : de simples compteurs, sans cookie de suivi ni identifiant, et rien n'est transmis à un tiers.
-          </p>
         </div>
       </div>
