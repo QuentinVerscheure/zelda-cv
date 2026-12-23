@@ -19,7 +19,7 @@
    48.860435,
    2.297572
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "lyon",
@@ -30,7 +30,7 @@
    45.759835,
    4.834897
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "marseille",
@@ -41,7 +41,7 @@
    43.297135,
    5.376777
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "bordeaux",
@@ -52,7 +52,7 @@
    44.843435,
    -0.567049
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "lille",
@@ -63,7 +63,7 @@
    50.638635,
    3.066687
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "strasbourg",
@@ -74,7 +74,7 @@
    48.583835,
    7.753955
   ],
-  "available": false
+  "available": true
  },
  {
   "id": "mont-saint-michel",
@@ -85,6 +85,6 @@
    48.638035,
    -1.508441
   ],
-  "available": false
+  "available": true
  }
 ]
