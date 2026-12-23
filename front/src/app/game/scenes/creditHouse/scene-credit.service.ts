@@ -181,6 +181,21 @@ export class SceneCreditService extends Phaser.Scene {
       window.open('https://github.com/QuentinVerscheure/zelda-cv', '_blank');
     });
 
+    //-------------------------------- real world map and audience measurement --------------------------------------
+
+    this.createText(
+      130,
+      90,
+      'Real world map (boat): data from OpenStreetMap and its contributors, ODbL licence',
+      'https://www.openstreetmap.org/copyright'
+    );
+    // the visitors must be told about the audience measurement (it needs no consent, see README)
+    this.createText(
+      130,
+      114,
+      "Mesure d'audience anonyme : de simples compteurs, sans cookie de suivi ni identifiant, et rien n'est transmis à un tiers."
+    );
+
     //-------------------------------- ripped credit --------------------------------------
 
     this.createText(220, 30, 'Thanks to the author of the ripped assets');

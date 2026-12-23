@@ -125,7 +125,11 @@ export class SceneRealWorldService extends Phaser.Scene {
     this.movementService.setSpeedFactor(1.4);
 
     // the menu lists the places of the district (the way back to the island is in the menu too)
-    this.travel.open(map.places, (place) => this.teleportTo(place));
+    this.travel.open(
+      map.places,
+      (place) => this.teleportTo(place),
+      (latitude, longitude) => this.locate(latitude, longitude)
+    );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.travel.close());
 
     this.addAttribution(map.attribution);
@@ -152,6 +156,22 @@ export class SceneRealWorldService extends Phaser.Scene {
     layer.setScale(scale).setVisible(false);
     layer.setCollision(0);
     this.physics.add.collider(this.player, layer);
+  }
+
+  /**
+   * Real coordinates to map pixels, with the projection of tools/real-world/render.py (flat
+   * around the centre of the district); null when the district does not cover them.
+   */
+  private locate(latitude: number, longitude: number): RealWorldPlace | null {
+    const { lat, lon, width, height, tile, metersPerTile } = this.map;
+    const pixelsPerMeter = 16 / metersPerTile; // metersPerTile is given for the 16px drawing tiles
+    const x = (longitude - lon) * Math.cos((lat * Math.PI) / 180) * 111320 * pixelsPerMeter + width / 2;
+    const y = -(latitude - lat) * 110540 * pixelsPerMeter + height / 2;
+    const margin = 2 * tile;
+    if (x < margin || y < margin || x > width - margin || y > height - margin) {
+      return null;
+    }
+    return { name: '', x, y };
   }
 
   /** Moves the player to a place of the menu, on the nearest free cell of the collision grid. */
