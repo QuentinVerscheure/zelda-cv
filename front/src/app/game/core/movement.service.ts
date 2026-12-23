@@ -23,6 +23,8 @@ export class MovementService {
 
   //speed of character movement
   private speed = 80;
+  // multiplier of the speed for the current scene (the real world map is walked faster)
+  private speedFactor = 1;
 
   private direction: string = '';
   private isMoving: boolean = false;
@@ -54,10 +56,19 @@ export class MovementService {
       this.cursors = input.keyboard.createCursorKeys();
     }
 
+    this.speedFactor = 1;
     this.resetMovementState(player);
 
     //register pointer events for mouse clic movement
     this.registerPointerAndUpdateEvents(scene, player, scaleOfTheGame);
+  }
+
+  /**
+   * Speed multiplier of the scene being created. Call it after initializeInput(), which resets it
+   * to 1 so the other scenes keep the normal speed.
+   */
+  setSpeedFactor(factor: number) {
+    this.speedFactor = factor;
   }
 
   /**
@@ -130,11 +141,11 @@ export class MovementService {
     if (!this.mousePointerDown) {
       
       if (this.cursors?.up.isDown) {
-        player.setVelocityY(-this.speed * scaleOfTheGame);
+        player.setVelocityY(-this.speed * this.speedFactor * scaleOfTheGame);
         this.isMoving = true;
         this.direction = 'top';
       } else if (this.cursors?.down.isDown) {
-        player.setVelocityY(this.speed * scaleOfTheGame);
+        player.setVelocityY(this.speed * this.speedFactor * scaleOfTheGame);
         this.isMoving = true;
         this.direction = 'down';
       } else {
@@ -142,11 +153,11 @@ export class MovementService {
         this.isMoving = false;
       }
       if (this.cursors?.left.isDown) {
-        player.setVelocityX(-this.speed * scaleOfTheGame);
+        player.setVelocityX(-this.speed * this.speedFactor * scaleOfTheGame);
         this.isMoving = true;
         this.direction = 'left';
       } else if (this.cursors?.right.isDown) {
-        player.setVelocityX(this.speed * scaleOfTheGame);
+        player.setVelocityX(this.speed * this.speedFactor * scaleOfTheGame);
         this.isMoving = true;
         this.direction = 'right';
       } else {
@@ -241,8 +252,8 @@ export class MovementService {
 
         if (distance > 2) {
           const angle = Math.atan2(dy, dx);
-          const vx = Math.cos(angle) * this.speed * scaleOfTheGame;
-          const vy = Math.sin(angle) * this.speed * scaleOfTheGame;
+          const vx = Math.cos(angle) * this.speed * this.speedFactor * scaleOfTheGame;
+          const vy = Math.sin(angle) * this.speed * this.speedFactor * scaleOfTheGame;
           if (player.body) player.setVelocity(vx, vy);
           this.isMoving = true;
 

@@ -18,6 +18,7 @@ export class ChangeSceneService {
     various: 'sceneVarious',
     credit: 'sceneCredit',
     world: 'sceneWorld',
+    realworld: 'sceneRealWorld',
   };
 
   constructor(
