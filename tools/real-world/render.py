@@ -715,6 +715,9 @@ for i, sl in enumerate(objs):
     crop[lab[sl] != i + 1] = 0
     pieces.append((sl[1].start, sl[0].start, Image.fromarray(crop, "RGBA")))
 
+CT = 8                                                     # grille de collision deux fois plus fine que les tuiles : les ruelles restent franchissables
+fine = lambda m: m.reshape(CH * T // CT, CT, CW * T // CT, CT).mean((1, 3))
+solid_fine = np.kron(solid, np.ones((T // CT, T // CT), bool)) | (fine(foot) > 0.5) | (fine(G == WATER) > 0.5) | (fine(solid_px) > 0.2)
 cell = lambda m: m.reshape(CH, T, CW, T).mean((1, 3))
 solid |= (cell(foot) > 0.3) | (cell(G == WATER) > 0.5) | (cell(solid_px) > 0.15)
 
@@ -793,10 +796,10 @@ places = []
 for t, ll, wid in ways:
     if t.get("name") and closed(ll) and (t.get("place") == "square" or (t.get("highway") == "pedestrian" and "Place" in t["name"]) or t.get("leisure") in ("park", "garden")):
         places.append({"name": t["name"], "x": int(sum(p[0] for p in ll) / len(ll)), "y": int(sum(p[1] for p in ll) / len(ll))})
-meta = {"name": "Nantes, place du Commerce", "width": W, "height": H, "tile": T, "metersPerTile": CELL_M, "lat": LAT0, "lon": LON0,
+meta = {"name": "Nantes, place du Commerce", "width": W, "height": H, "tile": CT, "metersPerTile": CELL_M, "lat": LAT0, "lon": LON0,
         "spawn": {"x": spawn[0] * T + 8, "y": spawn[1] * T + 8}, "portal": {"x": pcx * T, "y": pcy * T},
         "ground": chunks, "top": tops, "overAtlases": len(atlases), "over": overs,
-        "collision": ["".join("1" if v else "0" for v in row) for row in solid],
+        "collision": ["".join("1" if v else "0" for v in row) for row in solid_fine],
         "places": places, "attribution": "Données : OpenStreetMap et ses contributeurs"}
 json.dump(meta, open(os.path.join(OUT, "map.json"), "w"), ensure_ascii=False, separators=(",", ":"))
 
