@@ -63,6 +63,11 @@ export class MovementService {
     this.registerPointerAndUpdateEvents(scene, player, scaleOfTheGame);
   }
 
+  /** Stops the player where it stands and forgets the pending moves (after a teleport). */
+  stopMovement(player: Phaser.Physics.Arcade.Sprite) {
+    this.resetMovementState(player);
+  }
+
   /**
    * Speed multiplier of the scene being created. Call it after initializeInput(), which resets it
    * to 1 so the other scenes keep the normal speed.

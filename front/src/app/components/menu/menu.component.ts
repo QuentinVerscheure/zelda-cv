@@ -11,6 +11,7 @@ import { GameTextInputDirective } from '../../utils/game-text-input.directive';
 import { COMMENT_RULES } from '../../game/scenes/guestBookHouse/comment-rules';
 import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
 import { StatsService } from '../../services/stats.service';
+import { RealWorldPlace, RealWorldTravelService } from '../../services/real-world-travel.service';
 
 @Component({
     selector: 'app-menu',
@@ -34,7 +35,8 @@ export class MenuComponent implements OnInit {
     private configService: ConfigService,
     private achievementStorageService: AchievementStorageService,
     readonly pseudoService: PseudoService,
-    readonly statsService: StatsService
+    readonly statsService: StatsService,
+    readonly travel: RealWorldTravelService
   ) {
     this.achievements$ = this.achievementStorageService.achievements$;
   }
@@ -51,6 +53,14 @@ export class MenuComponent implements OnInit {
 
   toggleMenu() {
     this.menuOpen = !this.menuOpen;
+  }
+
+  /** Real world map: moves the player to a place of the district (the menu closes on a phone). */
+  travelTo(place: RealWorldPlace) {
+    this.travel.goTo(place);
+    if (this.isSmartphone) {
+      this.menuOpen = false;
+    }
   }
 
   /** No confirm button: every keystroke updates the pseudo (multiplayer label, guestbook form). */

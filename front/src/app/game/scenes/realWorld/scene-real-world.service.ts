@@ -1,18 +1,18 @@
 import { Injectable } from '@angular/core';
 import { MovementService } from '../../core/movement.service';
-import { CollisionService } from '../../core/collision.service';
 import { PlayerService } from '../../core/player.service';
 import { ScaleOfTheGameService } from '../../core/scale-of-the-game.service';
 import { PlayerSyncService } from '../../../services/player-sync.service';
 import { ThemeService } from '../../../services/theme.service';
-import { RealWorldMap, RealWorldOverlay } from '../../../models/real-world-map.model';
+import { RealWorldLabel, RealWorldMap, RealWorldOverlay } from '../../../models/real-world-map.model';
+import { RealWorldPlace, RealWorldTravelService } from '../../../services/real-world-travel.service';
 
 /** Folder of the generated map: images + map.json, made by tools/real-world (see its README). */
 const MAP_URL = 'assets/game/realworld/nantes/';
 const MAP_KEY = 'realWorldMap';
 const KEY_PREFIX = 'rw_';
-/** Where the player lands on the island when leaving the real world (on the quay, by the boat). */
-const ISLAND_LANDING = { x: 1172, y: 966 };
+/** Shop names are shown when the player is closer than this (map pixels). */
+const LABEL_DISTANCE = 110;
 
 /** Part of a building that is drawn in front of the player (it hides what is behind it). */
 interface OverlaySprite {
@@ -41,13 +41,16 @@ export class SceneRealWorldService extends Phaser.Scene {
   private scaleOfTheGame: number = ScaleOfTheGameService.getScaleOfTheGame() * 0.375;
   private overlays: OverlaySprite[] = [];
   private lastFadeCheck = 0;
+  private map!: RealWorldMap;
+  private labelTexts = new Map<RealWorldLabel, Phaser.GameObjects.Text>();
+  private lastLabelCheck = 0;
 
   constructor(
     private movementService: MovementService,
-    private collisionService: CollisionService,
     private playerService: PlayerService,
     private playerSyncService: PlayerSyncService,
-    private theme: ThemeService
+    private theme: ThemeService,
+    private travel: RealWorldTravelService
   ) {
     super({ key: 'sceneRealWorld' });
   }
@@ -58,7 +61,6 @@ export class SceneRealWorldService extends Phaser.Scene {
       this.theme.assetUrl('assets/game/Links_Default.png'),
       'assets/game/Links_Default.json'
     );
-    this.load.image('realWorldExit', 'assets/game/hitbox.png');
 
     // the list of images is in map.json: they are added to the loading queue once it is read
     this.load.once(`filecomplete-json-${MAP_KEY}`, (_key: string, _type: string, map: RealWorldMap) =>
@@ -78,6 +80,8 @@ export class SceneRealWorldService extends Phaser.Scene {
 
   create(data: { x: number; y: number }) {
     const map: RealWorldMap = this.cache.json.get(MAP_KEY);
+    this.map = map;
+    this.labelTexts.clear();
     const scale = this.scaleOfTheGame;
 
     map.ground.forEach((chunk) =>
@@ -120,18 +124,9 @@ export class SceneRealWorldService extends Phaser.Scene {
     // the real world is big: the player walks faster than on the island
     this.movementService.setSpeedFactor(1.4);
 
-    // stone slab next to the arrival point: back to the island
-    this.collisionService.createSceneTransitionCollision(
-      this,
-      scale,
-      this.player,
-      'realWorldExit',
-      'sceneWorld',
-      map.portal.x,
-      map.portal.y,
-      ISLAND_LANDING.x,
-      ISLAND_LANDING.y
-    );
+    // the menu lists the places of the district (the way back to the island is in the menu too)
+    this.travel.open(map.places, (place) => this.teleportTo(place));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.travel.close());
 
     this.addAttribution(map.attribution);
 
@@ -157,6 +152,70 @@ export class SceneRealWorldService extends Phaser.Scene {
     layer.setScale(scale).setVisible(false);
     layer.setCollision(0);
     this.physics.add.collider(this.player, layer);
+  }
+
+  /** Moves the player to a place of the menu, on the nearest free cell of the collision grid. */
+  private teleportTo(place: RealWorldPlace) {
+    const { tile, collision } = this.map;
+    const free = (cx: number, cy: number) =>
+      [-1, 0, 1].every((dy) => [-1, 0, 1].every((dx) => collision[cy + dy]?.[cx + dx] === '0'));
+    const cx0 = Math.floor(place.x / tile);
+    const cy0 = Math.floor(place.y / tile);
+    for (let radius = 0; radius < 60; radius++) {
+      for (let dy = -radius; dy <= radius; dy++) {
+        for (let dx = -radius; dx <= radius; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) === radius && free(cx0 + dx, cy0 + dy)) {
+            const x = (cx0 + dx + 0.5) * tile * this.scaleOfTheGame;
+            const y = (cy0 + dy + 0.5) * tile * this.scaleOfTheGame;
+            (this.player.body as Phaser.Physics.Arcade.Body).reset(x, y);
+            this.movementService.stopMovement(this.player);
+            return;
+          }
+        }
+      }
+    }
+  }
+
+  /**
+   * Names of the shops: written in the game font next to the player only, the nearest first and
+   * without overlap (drawn in the pixel art, they were unreadable once the map is zoomed out).
+   */
+  private showNearbyShopNames(time: number) {
+    if (time - this.lastLabelCheck < 150) {
+      return;
+    }
+    this.lastLabelCheck = time;
+    const scale = this.scaleOfTheGame;
+    const x = this.player.x / scale;
+    const y = this.player.y / scale;
+    const near = (this.map.labels ?? [])
+      .map((label) => ({ label, distance: Math.hypot(label.x - x, label.y - y) }))
+      .filter((item) => item.distance < LABEL_DISTANCE)
+      .sort((a, b) => a.distance - b.distance);
+    const shown: Phaser.Geom.Rectangle[] = [];
+    const visible = new Set<RealWorldLabel>();
+    for (const { label } of near) {
+      let text = this.labelTexts.get(label);
+      if (!text) {
+        text = this.add
+          .text(label.x * scale, label.y * scale, label.name, {
+            fontFamily: 'Pixelify_Sans',
+            fontSize: `${Math.max(12, Math.round(9 * scale))}px`,
+            color: '#ffffff',
+            backgroundColor: 'rgba(0,0,0,0.65)',
+            padding: { x: 4, y: 2 },
+          })
+          .setOrigin(0.5, 1)
+          .setDepth(25);
+        this.labelTexts.set(label, text);
+      }
+      const bounds = text.getBounds();
+      if (shown.length < 5 && !shown.some((other) => Phaser.Geom.Intersects.RectangleToRectangle(other, bounds))) {
+        shown.push(bounds);
+        visible.add(label);
+      }
+    }
+    this.labelTexts.forEach((text, label) => text.setVisible(visible.has(label)));
   }
 
   /** The data licence (ODbL) requires the credit to stay visible. */
@@ -219,5 +278,6 @@ export class SceneRealWorldService extends Phaser.Scene {
   override update(time: number) {
     this.movementService.movePlayer(this.player, this.scaleOfTheGame, this);
     this.fadeBuildingsHidingPlayer(time);
+    this.showNearbyShopNames(time);
   }
 }
