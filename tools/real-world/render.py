@@ -134,11 +134,23 @@ WALK = {"pedestrian": 6, "footway": 2.5, "path": 2, "steps": 2.5, "cycleway": 2.
 
 bim = Image.new("L", (W, H), 0)
 bdraw = ImageDraw.Draw(bim)
-buildings, shelters = [], []
+buildings, shelters, lattices = [], [], []
+
+
+def tall(t):
+    try:
+        return float(t.get("height", "0").replace("m", "").strip())
+    except ValueError:
+        return 0
+
+
 for t, ll, wid in ways:
     if "building" in t and closed(ll) and t["building"] != "no" and not under(t):
         if t["building"] == "roof" or t.get("amenity") == "shelter":
             shelters.append(ll)
+            continue
+        if t.get("man_made") == "tower" and tall(t) >= 100:   # grande tour en treillis (tour Eiffel) : on passe dessous
+            lattices.append((ll, wid))
             continue
         buildings.append({"t": t, "ll": ll, "wid": wid})
         bdraw.polygon(ll, fill=255)
@@ -724,6 +736,14 @@ for p in shelters:
 sa = np.array(shl)
 sa[(sa[..., 3] == 215) & ((XXs + YYs) % 6 == 0)] = (224, 240, 240, 230)
 top[sa[..., 3] > 0] = sa[sa[..., 3] > 0]
+
+for ll, wid in lattices:                                    # treillis de fer au-dessus du joueur, sans collision
+    lm_ = poly_mask(ll, wid)
+    iron = lm_ & (((XXs + YYs) % 10 == 0) | ((XXs - YYs) % 10 == 0) | ((XXs + YYs) % 10 == 1) | ((XXs - YYs) % 10 == 1))
+    top[iron] = (120, 92, 72, 255)
+    top[iron & ((XXs + YYs) % 10 == 1)] = (156, 124, 96, 255)
+    rim = lm_ & ~ndimage.binary_erosion(lm_, iterations=3)
+    top[rim] = (84, 62, 52, 255)
 
 # ---------------------------------------------------------------- 4. calques, collisions, export
 foot = F_ALL
