@@ -8,15 +8,27 @@ describe**. Every drawing is made by the code of this folder (no imported image,
 - `render.py` — reads an OSM extract and writes the game layers (1 tile of 16px = 2 m)
 - `assets.py`, `assets2.py` — the pixel-art elements (grounds, trees, street furniture, facades,
   roofs, pixel font). Run them directly to get the review sheets (`planche_*.png`).
-- `data/nantes_commerce.osm.gz` — the extract used for the first district (Nantes, place du
-  Commerce), downloaded from `https://api.openstreetmap.org/api/0.6/map?bbox=-1.5610,47.2112,-1.5550,47.2152`
+- `generate.py`, `destinations.json` — the list of districts and the script that generates them
+- `data/` — the OpenStreetMap extracts (only the first one, Nantes, is kept in the repository)
 
-## Regenerate
+## Districts
+
+`destinations.json` lists the districts: an id, a name, and either a centre (`lat`, `lon`: a square
+of 450 m is taken around it) or an explicit `bbox`. `generate.py` downloads the OpenStreetMap data
+of each missing district (one request to the public Overpass API, kept in `data/`), runs
+`render.py`, and rewrites `front/src/assets/game/realworld/destinations.json`, the list read by
+the menu "Voyager" (a district without images is shown as "bientôt").
 
 ```
 pip install numpy pillow scipy
-python3 tools/real-world/render.py tools/real-world/data/nantes_commerce.osm.gz front/src/assets/game/realworld/nantes
+python3 tools/real-world/generate.py              # the districts that have no images yet
+python3 tools/real-world/generate.py paris lyon   # these ones, again
 ```
+
+On GitHub: run the workflow **Generate real world districts** (Actions tab). It pushes the new
+images on a branch `real-world/districts-<run>`; open a pull request from it.
+
+To add a district: add a line to `destinations.json`, then generate.
 
 Output (in the folder given as second argument):
 - `ground_X_Y.png` — ground, objects and the part of the buildings standing on their own footprint

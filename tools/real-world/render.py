@@ -18,18 +18,30 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import assets as A      # noqa: E402
 import assets2 as B     # noqa: E402
 
-SRC, OUT = sys.argv[1], sys.argv[2]
+import argparse
+
+ap = argparse.ArgumentParser(description="OpenStreetMap extract -> layers of the real world scene")
+ap.add_argument("src", help="OSM XML extract (.osm or .osm.gz)")
+ap.add_argument("out", help="output folder (front/src/assets/game/realworld/<id>)")
+ap.add_argument("--name", default="", help="name of the district, shown by the game")
+ap.add_argument("--bbox", default="", help="minlat,minlon,maxlat,maxlon (default: the <bounds> of the extract)")
+ap.add_argument("--spawn", default="", help="lat,lon of the arrival point (default: centre of the district)")
+ARGS = ap.parse_args()
+SRC, OUT = ARGS.src, ARGS.out
 T, CELL_M = 16, 2.0
 PPM = T / CELL_M                                          # pixels par mètre
 K = (0, 0, 0)
 GROUND_H, UP_H, WSP = 20, 10, 14                          # rez-de-chaussée, étage, entraxe des fenêtres (px)
 
 root = ET.parse(gzip.open(SRC) if SRC.endswith(".gz") else SRC).getroot()
-bnd = root.find("bounds").attrib
-LAT0 = (float(bnd["minlat"]) + float(bnd["maxlat"])) / 2
-LON0 = (float(bnd["minlon"]) + float(bnd["maxlon"])) / 2
-CW = int((float(bnd["maxlon"]) - float(bnd["minlon"])) * math.cos(math.radians(LAT0)) * 111320 / CELL_M)
-CH = int((float(bnd["maxlat"]) - float(bnd["minlat"])) * 110540 / CELL_M)
+if ARGS.bbox:
+    MINLAT, MINLON, MAXLAT, MAXLON = (float(v) for v in ARGS.bbox.split(","))
+else:
+    bnd = root.find("bounds").attrib
+    MINLAT, MINLON, MAXLAT, MAXLON = (float(bnd[k]) for k in ("minlat", "minlon", "maxlat", "maxlon"))
+LAT0, LON0 = (MINLAT + MAXLAT) / 2, (MINLON + MAXLON) / 2
+CW = int((MAXLON - MINLON) * math.cos(math.radians(LAT0)) * 111320 / CELL_M)
+CH = int((MAXLAT - MINLAT) * 110540 / CELL_M)
 W, H = CW * T, CH * T
 
 
@@ -173,7 +185,24 @@ water = np.zeros((H, W), bool)
 for t, ll, wid in ways:
     if closed(ll) and (t.get("natural") == "water" or t.get("waterway") == "riverbank" or t.get("landuse") in ("basin", "reservoir")) and not under(t):
         water |= poly_mask(ll, wid)
-G[water] = WATER
+coast = [ll for t, ll, _ in ways if t.get("natural") == "coastline"]
+if coast:                                                  # mer : OSM trace la côte avec la terre à gauche, l'eau à droite
+    cm = mask(lambda d: [d.line(ll, fill=255, width=3) for ll in coast])
+    clab, cn = ndimage.label(~cm)
+    votes = np.zeros(cn + 1)
+    for ll in coast:
+        for (xa, ya), (xb, yb) in zip(ll, ll[1:]):
+            d = math.hypot(xb - xa, yb - ya)
+            if d < 4:
+                continue
+            nx, ny = -(yb - ya) / d, (xb - xa) / d
+            for side in (1, -1):
+                px_, py_ = int((xa + xb) / 2 + side * nx * 6), int((ya + yb) / 2 + side * ny * 6)
+                if 0 <= px_ < W and 0 <= py_ < H and clab[py_, px_]:
+                    votes[clab[py_, px_]] += side * d
+    sea = (votes > 0)[clab] & (clab > 0)
+    water |= sea | (cm & ndimage.binary_dilation(sea, iterations=3))
+G[water & ~F_ALL] = WATER
 small = (G != 255) | F_ALL                                 # sol par défaut : trottoir en ville, herbe loin de tout
 far = ndimage.distance_transform_edt(~small[::8, ::8]) * 8 > 30 * PPM
 G[(G == 255) & np.kron(far, np.ones((8, 8), bool))[:H, :W]] = GRASS
@@ -374,6 +403,11 @@ def paint_building(b):
     try:
         levels = int(float(t.get("building:levels", "")))
     except ValueError:
+        try:                                                # hauteur en mètres, à défaut du nombre d'étages
+            levels = round(float(t.get("height", "").replace("m", "").strip()) / 3.2)
+        except ValueError:
+            levels = 0
+    if levels <= 0:
         levels = 6 if worship else 1 if kind in ("garage", "garages", "shed", "kiosk", "hut", "service", "toilets") else 3
     levels = max(1, min(9, levels))
     hpx = GROUND_H + UP_H * (levels - 1)
@@ -712,16 +746,12 @@ solid_fine = np.kron(solid, np.ones((T // CT, T // CT), bool)) | (fine(foot) > 0
 cell = lambda m: m.reshape(CH, T, CW, T).mean((1, 3))
 solid |= (cell(foot) > 0.3) | (cell(G == WATER) > 0.5) | (cell(solid_px) > 0.15)
 
-# point d'arrivée : au plus près du nœud « Commerce », sur une case libre
-sx, sy = W // 2, H // 2
-for t, (x, y), _ in points:
-    if t.get("name") == "Commerce" and t.get("place") in ("square", None) and "railway" not in t and "public_transport" not in t and "highway" not in t:
-        sx, sy = x, y
-        break
+# point d'arrivée : la case libre la plus proche du point demandé (par défaut le centre)
+sx, sy = proj(*(float(v) for v in ARGS.spawn.split(","))) if ARGS.spawn else (W / 2, H / 2)
 free = ~solid
 fl, _n = ndimage.label(free)
 best = None
-for r in range(0, 30):
+for r in range(0, 80):
     for dy in range(-r, r + 1):
         for dx in range(-r, r + 1):
             cx, cy = int(sx) // T + dx, int(sy) // T + dy
@@ -782,7 +812,7 @@ places = []
 for t, ll, wid in ways:
     if t.get("name") and closed(ll) and (t.get("place") == "square" or (t.get("highway") == "pedestrian" and "Place" in t["name"]) or t.get("leisure") in ("park", "garden")):
         places.append({"name": t["name"], "x": int(sum(p[0] for p in ll) / len(ll)), "y": int(sum(p[1] for p in ll) / len(ll))})
-meta = {"name": "Nantes, place du Commerce", "width": W, "height": H, "tile": CT, "metersPerTile": CELL_M, "lat": LAT0, "lon": LON0,
+meta = {"name": ARGS.name, "bbox": [MINLAT, MINLON, MAXLAT, MAXLON], "width": W, "height": H, "tile": CT, "metersPerTile": CELL_M, "lat": LAT0, "lon": LON0,
         "spawn": {"x": spawn[0] * T + 8, "y": spawn[1] * T + 8},
         "ground": chunks, "top": tops, "overAtlases": len(atlases), "over": overs,
         "collision": ["".join("1" if v else "0" for v in row) for row in solid_fine],
