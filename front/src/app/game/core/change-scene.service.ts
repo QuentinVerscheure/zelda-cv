@@ -83,23 +83,21 @@ export class ChangeSceneService {
     const tree = this.router.parseUrl(this.router.url);
     const segments = tree.root.children['primary']?.segments.map((segment) => segment.path) ?? [];
     const sceneKey = segments.length > 1 ? segments[1] : 'world';
-    const sceneToLoad = this.urlToSceneMap[sceneKey] || 'sceneWorld';
+    let sceneToLoad = this.urlToSceneMap[sceneKey] || 'sceneWorld';
 
     // real world: the district and the arrival coordinates travel in the query
-    let data: { district?: string; lat?: number; lon?: number; live?: boolean } | undefined;
+    let data: { district?: string; lat?: number; lon?: number } | undefined;
     if (sceneToLoad === 'sceneRealWorld') {
       const { district, lat, lon, live } = tree.queryParams;
-      data = {
-        district,
-        lat: lat != null ? Number(lat) : undefined,
-        lon: lon != null ? Number(lon) : undefined,
-        // trial: the district is drawn by the browser from raw map data
-        live: live === '1',
-      };
+      data = { district, lat: lat != null ? Number(lat) : undefined, lon: lon != null ? Number(lon) : undefined };
+      if (live === '1') {
+        // trial of the next version: the world is drawn by the browser as the player walks
+        sceneToLoad = 'sceneRealWorldLive';
+      }
       // the scene itself puts its district in the URL when it is entered with the boat: it is
       // already on display, restarting it would only make the screen flash
       const sameDistrict = this.realWorldTravel.district() === (district || this.realWorldTravel.defaultDistrict);
-      if (sceneManager.isActive(sceneToLoad) && sameDistrict && data.lat === undefined && !data.live) {
+      if (sceneToLoad === 'sceneRealWorld' && sceneManager.isActive(sceneToLoad) && sameDistrict && data.lat === undefined) {
         return;
       }
     }

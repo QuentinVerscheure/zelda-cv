@@ -27,6 +27,7 @@ import { ScenePortfolio2Service } from '../scenes/portfolioHouse/scene-portfolio
 import { SceneVariousService } from '../scenes/variousHouse/scene-various.service';
 import { SceneWorldService } from '../scenes/world/scene-world.service';
 import { SceneRealWorldService } from '../scenes/realWorld/scene-real-world.service';
+import { SceneRealWorldLiveService } from '../scenes/realWorld/scene-real-world-live.service';
 
 @Component({
   selector: 'app-game',
@@ -70,7 +71,8 @@ export class CoreComponent implements OnInit, OnDestroy {
     private sceneCreditService: SceneCreditService,
     private scenePortfolioService: ScenePortfolioService,
     private scenePortfolio2Service: ScenePortfolio2Service,
-    private sceneRealWorld: SceneRealWorldService
+    private sceneRealWorld: SceneRealWorldService,
+    private sceneRealWorldLive: SceneRealWorldLiveService
   ) {}
 
   ngOnInit(): void {
@@ -104,6 +106,7 @@ export class CoreComponent implements OnInit, OnDestroy {
           this.scenePortfolioService,
           this.scenePortfolio2Service,
           this.sceneRealWorld,
+          this.sceneRealWorldLive,
         ],
         pixelArt: true, // (if not, blur pixel)
         physics: {
