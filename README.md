@@ -4,7 +4,11 @@
 
 **Live:** https://quentinverscheure.fr
 
-**Contents:** [features](#main-features) · [architecture](#architecture) · [real world map](#real-world-map) · [guestbook without accounts](#api-and-guestbook-ownership) · [statistics](#usage-statistics) · [security](#security-choices) · [deployment](#cicd-and-production-deployment) · [run it locally](#local-development)
+| The island: each house is a part of the résumé | The real world, drawn by the browser from map data (Nantes) |
+| --- | --- |
+| ![The island of the portfolio, with its houses and the boat](docs/readme/island.png) | ![Place du Commerce in Nantes drawn in pixel art](docs/readme/real-world.png) |
+
+**Contents:** [features](#main-features) · [architecture](#architecture) · [real world map](#real-world-map) · [guestbook without accounts](#api-and-guestbook-ownership) · [statistics](#usage-statistics) · [security](#security-choices) · [deployment](#cicd-and-production-deployment) · [who wrote what](#who-wrote-what) · [run it locally](#local-development)
 
 ## Why this project?
 
@@ -199,6 +203,7 @@ In production, MySQL data is stored in a persistent Docker volume so application
 zelda-cv/
 ├── front/                  # Angular + Phaser application
 ├── back/                   # Spring Boot REST/WebSocket backend
+├── docs/readme/            # Screenshots of this page
 ├── tools/                  # Scripts run beforehand: night variants of the images, sprites and places of the real world
 ├── .github/workflows/      # CI/CD and rollback workflows
 ├── compose.yaml            # Common Docker Compose configuration
@@ -247,16 +252,14 @@ Most of the content is separated from the code, so the project can be reused for
 
 The island and the houses are edited with **Tiled** on a 16×16 pixel grid: image layers for the scenery, object layers for the hitboxes and the interactive zones, exported as JSON and loaded by the Phaser scenes. The editable sources (Tiled projects, GIMP files) are in `front/divers/`.
 
-## Engineering notes
+## Who wrote what
 
-Removed functionality is marked with Git tags so historical implementations stay easy to locate:
+The project was written in two periods, and the history of the repository shows both.
 
-| Tag | Removed functionality |
-|---|---|
-| `delete-functionality` | Joystick on smartphone (tag on the removal commit; the leftover `phaser3-rex-plugins` dependency was removed later) |
-| `delete-functionality-user-accounts` | User accounts: sign-up/login, JWT authentication, Spring Security, achievements stored in the database. The tag points to the last version where this code is complete; it was replaced by per-message guestbook passwords because accounts made the site more complex without adding value for visitors. |
+- **July 2024 to July 2026: written by hand, without any AI.** The architecture of the game (Phaser scenes as Angular services), the island assembled from sprites, movement, collisions, characters and houses, the content loaded from YAML files, the multiplayer over WebSocket, the contact form, the first guestbook with user accounts (JWT, Spring Security) and the installation of the VPS.
+- **Since August 2026: with an AI coding assistant (Claude Code), under my direction.** The Docker and CI/CD pipeline, the guestbook without accounts that replaced the user accounts, the security hardening and the upgrades to Angular 22 and Spring Boot 4, the automated tests, the night mode, the usage statistics and the real world map. For these parts I set the needs and the rules, discussed and chose the architecture, then tested and validated every step on the production site; the code itself was written by the assistant.
 
-Browse a tag on GitHub (branch/tag selector) or locally with `git checkout <tag>`.
+The last version with user accounts stays readable under the Git tag `delete-functionality-user-accounts`.
 
 ## Legal notice
 
