@@ -9,6 +9,7 @@ import { WebsocketPlayerService } from '../../../services/websocket-player.servi
 import { PlayerPositionDTO } from '../../../models/dto/top-players.dto';
 import { PlayerSyncService } from '../../../services/player-sync.service';
 import { ThemeService } from '../../../services/theme.service';
+import { LoadingScreenService } from '../../core/loading-screen.service';
 
 @Injectable({
   providedIn: 'root',
@@ -26,12 +27,14 @@ export class SceneWorldService extends Phaser.Scene {
     private npcService: NpcService,
     private websocketPlayerService: WebsocketPlayerService,
     private playerSyncService: PlayerSyncService,
-    private theme: ThemeService
+    private theme: ThemeService,
+    private loadingScreen: LoadingScreenService
   ) {
     super({ key: 'sceneWorld' });
   }
 
   preload() {
+    this.loadingScreen.show(this, "Chargement de l'île");
     this.load.image(
       this.theme.textureKey('worldBackground'),
       this.theme.assetUrl('assets/game/world.png')

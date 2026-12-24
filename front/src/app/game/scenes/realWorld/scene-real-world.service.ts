@@ -4,6 +4,7 @@ import { PlayerService } from '../../core/player.service';
 import { ScaleOfTheGameService } from '../../core/scale-of-the-game.service';
 import { PlayerSyncService } from '../../../services/player-sync.service';
 import { ThemeService } from '../../../services/theme.service';
+import { LoadingScreenService } from '../../core/loading-screen.service';
 import { RealWorldLabel, RealWorldMap, RealWorldOverlay } from '../../../models/real-world-map.model';
 import { RealWorldPlace, RealWorldTravelService } from '../../../services/real-world-travel.service';
 
@@ -62,7 +63,8 @@ export class SceneRealWorldService extends Phaser.Scene {
     private playerSyncService: PlayerSyncService,
     private theme: ThemeService,
     private travel: RealWorldTravelService,
-    private zone: NgZone
+    private zone: NgZone,
+    private loadingScreen: LoadingScreenService
   ) {
     super({ key: 'sceneRealWorld' });
   }
@@ -74,6 +76,7 @@ export class SceneRealWorldService extends Phaser.Scene {
   }
 
   preload() {
+    this.loadingScreen.show(this, 'Chargement du quartier');
     this.load.atlas(
       this.theme.textureKey('linkDefault'),
       this.theme.assetUrl('assets/game/Links_Default.png'),

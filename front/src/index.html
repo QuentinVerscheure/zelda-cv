@@ -8,6 +8,49 @@
   <link rel="icon" type="image/x-icon" href="favicon.ico">
 </head>
 <body>
-  <app-root></app-root>
+  <app-root>
+    <!-- Shown while the code of the site is downloaded; Angular replaces it when it starts. -->
+    <style>
+      .boot-screen {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        background: #1c1c28;
+        color: #f0f0e8;
+        font: 20px system-ui, sans-serif;
+      }
+      .boot-bar {
+        width: min(320px, 70vw);
+        height: 22px;
+        box-sizing: border-box;
+        border: 3px solid #f0f0e8;
+        padding: 2px;
+        overflow: hidden;
+      }
+      .boot-bar::before {
+        content: '';
+        display: block;
+        width: 35%;
+        height: 100%;
+        background: #5ec26a;
+        animation: boot-slide 1.2s linear infinite;
+      }
+      @keyframes boot-slide {
+        from { transform: translateX(-110%); }
+        to { transform: translateX(300%); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-bar::before { animation: none; width: 100%; opacity: 0.6; }
+      }
+    </style>
+    <div class="boot-screen" role="status">
+      <span>Chargement du site</span>
+      <div class="boot-bar"></div>
+    </div>
+  </app-root>
 </body>
 </html>
