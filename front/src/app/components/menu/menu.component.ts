@@ -74,27 +74,24 @@ export class MenuComponent implements OnInit {
     this.menuOpen = !this.menuOpen;
   }
 
-  /** Real world map: moves the player to a latitude / longitude, when the district covers it. */
+  /** Real world map: moves the player to a latitude / longitude. */
   travelToCoordinates() {
     const latitude = Number(this.latitude.trim().replace(',', '.'));
     const longitude = Number(this.longitude.trim().replace(',', '.'));
-    if (!this.latitude.trim() || !this.longitude.trim() || Number.isNaN(latitude) || Number.isNaN(longitude)) {
-      this.travelMessage = 'Saisissez une latitude et une longitude, par exemple 47.2133 et -1.5580.';
+    const valid = Math.abs(latitude) <= 84 && Math.abs(longitude) <= 180;
+    if (!this.latitude.trim() || !this.longitude.trim() || Number.isNaN(latitude) || Number.isNaN(longitude) || !valid) {
+      this.travelMessage = 'Saisissez une latitude (entre -84 et 84) et une longitude, par exemple 47.2133 et -1.5580.';
       return;
     }
-    if (this.travel.goToCoordinates(latitude, longitude) === 'outside') {
-      this.travelMessage =
-        "Cette zone n'est pas encore disponible : seules les destinations de la liste le sont pour l'instant.";
-      return;
-    }
+    this.travel.goToCoordinates(latitude, longitude);
     this.travelMessage = '';
     this.closeMenuOnSmartphone();
   }
 
-  /** Real world map: starts the district chosen in the menu. */
-  travelToDistrict(district: string) {
+  /** Real world map: moves the player to a known place of the list. */
+  travelToPlace(place: RealWorldDestination) {
     this.travelMessage = '';
-    this.travel.goToDistrict(district);
+    this.travel.goToCoordinates(place.lat, place.lon);
     this.closeMenuOnSmartphone();
   }
 
