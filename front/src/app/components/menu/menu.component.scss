@@ -140,4 +140,14 @@
       cursor: pointer;
     }
   }
+
+  small {
+    display: block;
+    margin-bottom: 6px;
+  }
+  // plain digits: in the pixel font of the menu a 5 reads like an S
+  .example {
+    font-family: system-ui, sans-serif;
+    font-size: 13px;
+  }
 }
