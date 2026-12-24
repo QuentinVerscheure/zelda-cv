@@ -153,7 +153,10 @@ export class SceneRealWorldService extends Phaser.Scene {
       (this.start.y - this.originY) * scale,
       'walkingDown/frame0001'
     );
+    // until the map of the arrival point is drawn, the player does not exist for the visitor: it
+    // is hidden and cannot move (a tap would else walk it through buildings that are not there yet)
     this.player.setVisible(false);
+    (this.player.body as Phaser.Physics.Arcade.Body).moves = false;
     this.movementService.initializeInput(this, this.player, scale);
     // the real world is big: the player walks faster than on the island
     this.movementService.setSpeedFactor(1.4);
@@ -420,6 +423,7 @@ export class SceneRealWorldService extends Phaser.Scene {
     const [x, y] = found ?? [cellX, cellY];
     const scale = this.scaleOfTheGame;
     (this.player.body as Phaser.Physics.Arcade.Body).reset(((x + 0.5) * CELL - this.originX) * scale, ((y + 0.5) * CELL - this.originY) * scale);
+    (this.player.body as Phaser.Physics.Arcade.Body).moves = true;
     this.movementService.stopMovement(this.player);
     this.player.setVisible(true);
     this.arrived = true;

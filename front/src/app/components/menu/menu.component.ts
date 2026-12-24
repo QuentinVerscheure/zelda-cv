@@ -13,6 +13,23 @@ import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
 import { StatsService } from '../../services/stats.service';
 import { RealWorldDestination, RealWorldTravelService } from '../../services/real-world-travel.service';
 
+/**
+ * Latitude and longitude typed by the visitor, or null when they are not usable. Accepts a decimal
+ * comma, and both numbers pasted together in the first field ("50.8467, 4.3525", as map sites give them).
+ */
+export function parseCoordinates(latitudeText: string, longitudeText: string): [number, number] | null {
+  const number = (text: string) => (/^[-+]?\d+([.,]\d+)?$/.test(text.trim()) ? Number(text.trim().replace(',', '.')) : NaN);
+  let latitude = number(latitudeText);
+  let longitude = number(longitudeText);
+  const pair = latitudeText.trim().match(/^([-+]?\d+(?:\.\d+)?)\s*[,; ]\s*([-+]?\d+(?:\.\d+)?)$/);
+  if (!longitudeText.trim() && pair) {
+    latitude = Number(pair[1]);
+    longitude = Number(pair[2]);
+  }
+  const valid = Math.abs(latitude) <= 84 && Math.abs(longitude) <= 180;
+  return valid ? [latitude, longitude] : null;
+}
+
 @Component({
     selector: 'app-menu',
     imports: [RouterModule, CommonModule, GameTextInputDirective, ThemeToggleComponent],
@@ -76,13 +93,12 @@ export class MenuComponent implements OnInit {
 
   /** Real world map: moves the player to a latitude / longitude. */
   travelToCoordinates() {
-    const latitude = Number(this.latitude.trim().replace(',', '.'));
-    const longitude = Number(this.longitude.trim().replace(',', '.'));
-    const valid = Math.abs(latitude) <= 84 && Math.abs(longitude) <= 180;
-    if (!this.latitude.trim() || !this.longitude.trim() || Number.isNaN(latitude) || Number.isNaN(longitude) || !valid) {
-      this.travelMessage = 'Saisissez une latitude (entre -84 et 84) et une longitude, par exemple 47.2133 et -1.5580.';
+    const coordinates = parseCoordinates(this.latitude, this.longitude);
+    if (!coordinates) {
+      this.travelMessage = 'Saisissez une latitude (entre -84 et 84) et une longitude, par exemple 50.8467 et 4.3525.';
       return;
     }
+    const [latitude, longitude] = coordinates;
     this.travel.goToCoordinates(latitude, longitude);
     this.travelMessage = '';
     this.closeMenuOnSmartphone();
