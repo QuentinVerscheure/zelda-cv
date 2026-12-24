@@ -148,3 +148,8 @@ td {
   height: 3px;
   background: #c0392b;
 }
+
+// zones of the real world: the ones already stored on the server stand back
+td.stored {
+  opacity: 0.6;
+}

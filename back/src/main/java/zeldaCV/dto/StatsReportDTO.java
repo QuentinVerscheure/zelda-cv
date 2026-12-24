@@ -13,11 +13,21 @@ public record StatsReportDTO(
         @Schema(description = "Sum of the daily unique visitors (someone coming on two days counts twice)") long uniqueVisitors,
         List<Day> days,
         @Schema(description = "Counters by category (scene, action, referrer, device, duration), most frequent first")
-        Map<String, List<Count>> categories) {
+        Map<String, List<Count>> categories,
+        @Schema(description = "Blocks of the real world map asked the most to this server, most frequent first")
+        List<MapBlock> mapBlocks) {
 
     public record Day(String day, long visits, long uniqueVisitors) {
     }
 
     public record Count(String name, long hits) {
+    }
+
+    /**
+     * A block of the real world grid (about 500 m) and how many times it was asked.
+     * state: "stored" (served by this server), "waiting" (will be downloaded by the scheduled task),
+     * "none" (the visitors get it from the public map services).
+     */
+    public record MapBlock(int x, int y, long hits, String state, double latitude, double longitude) {
     }
 }

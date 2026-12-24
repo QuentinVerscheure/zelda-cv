@@ -459,6 +459,29 @@ class ApiIntegrationTest {
         @Test
         void answers404ForABlockThatIsNotStored() throws Exception {
             assertThat(get("/api/map/blocks/1/1").statusCode()).isEqualTo(404);
+            assertThat(get("/api/map/blocks/-1/999999").statusCode()).isEqualTo(404);
+        }
+
+        @Test
+        void countsTheBlocksAskedByBrowsersForTheOwnersStatistics() throws Exception {
+            // a block of its own for each run of the test class: the database is shared
+            int x = 40000 + Integer.parseInt(clientIp.substring(clientIp.lastIndexOf('.') + 1));
+            for (int i = 0; i < 2; i++) {
+                assertThat(send(request("/api/map/blocks/" + x + "/123").header("User-Agent", "Mozilla/5.0 (Android 16) Chrome/140").GET())
+                        .statusCode()).isEqualTo(404);
+            }
+
+            JsonNode report = body(send(request("/api/stats?days=1").header("X-Stats-Token", STATS_TOKEN).GET()));
+            JsonNode asked = null;
+            for (JsonNode block : report.get("mapBlocks")) {
+                if (block.get("x").asInt() == x) {
+                    asked = block;
+                }
+            }
+            assertThat(asked).isNotNull();
+            assertThat(asked.get("hits").asInt()).isEqualTo(2);
+            assertThat(asked.get("state").asText()).isEqualTo("none");
+            assertThat(report.get("categories").has("mapblock")).isFalse();
         }
     }
 

@@ -47,6 +47,12 @@ public final class MapGrid {
         return Math.toDegrees(Math.atan(Math.sinh(Math.PI * (1 - 2 * pixelY / WORLD_PIXELS))));
     }
 
+    /** True for a block that exists on the grid. */
+    public static boolean exists(int x, int y) {
+        int blocks = (int) (WORLD_PIXELS / BLOCK_PIXELS);
+        return x >= 0 && x < blocks && y >= 0 && y < blocks;
+    }
+
     public static Block blockAt(double latitude, double longitude) {
         return new Block((int) Math.floor(pixelX(longitude) / BLOCK_PIXELS), (int) Math.floor(pixelY(latitude) / BLOCK_PIXELS));
     }

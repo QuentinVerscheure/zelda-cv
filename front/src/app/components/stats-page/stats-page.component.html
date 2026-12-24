@@ -83,6 +83,29 @@
         </table>
       </section>
     }
+    @if (mapBlocks().length) {
+      <section>
+        <h2>Zones du monde réel les plus demandées</h2>
+        <p class="hint">
+          Nombre de fois où une zone d’environ 500 m a été demandée au serveur, qu’elle soit en base ou non. Les
+          coordonnées sont celles du centre de la zone ; le lien l’ouvre sur OpenStreetMap pour voir de quel lieu
+          il s’agit. Une zone « hors base » très demandée peut mériter d’être ajoutée.
+        </p>
+        <table>
+          <tbody>
+            @for (block of mapBlocks(); track block.key) {
+              <tr>
+                <th scope="row">
+                  <a [href]="block.mapUrl" target="_blank" rel="noopener">{{ block.latitude }}, {{ block.longitude }}</a>
+                </th>
+                <td>{{ block.hits }}</td>
+                <td [class.stored]="block.stored">{{ block.state }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
     @if (!sections().length) {
       <p>Aucune visite enregistrée sur cette période.</p>
     }
