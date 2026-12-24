@@ -160,8 +160,8 @@ export class SceneWorldService extends Phaser.Scene {
       ['portfolioHouse', 'scenePortfolio1', 1112, 1039],
       ['contactHouse', 'sceneContact', 953, 1040],
       ['guestBookHouse', 'sceneGuestBook1', 808, 1055],
-      // on the gangway of the boat: sails to the real world map
-      ['boat', 'sceneRealWorld', 1194, 958],
+      // at the end of the gangway, where the player steps on the boat: sails to the real world map
+      ['boat', 'sceneRealWorld', 1224, 955],
     ];
 
     for (const data of sceneTransitionCollisionData) {
