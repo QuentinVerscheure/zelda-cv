@@ -4,11 +4,13 @@
 
 **Live:** https://quentinverscheure.fr
 
+**Contents:** [features](#main-features) · [architecture](#architecture) · [real world map](#real-world-map) · [guestbook without accounts](#api-and-guestbook-ownership) · [statistics](#usage-statistics) · [security](#security-choices) · [deployment](#cicd-and-production-deployment) · [run it locally](#local-development)
+
 ## Why this project?
 
-Zelda CV started as a way to build a portfolio that demonstrates technical skills through the product itself rather than only listing them on a conventional résumé.
+Zelda CV started as a way to build a portfolio that shows technical skills through the product itself rather than listing them on a conventional résumé: the visitor walks on an island, enters houses to read the CV and the projects, leaves a message in the guestbook, meets the other visitors, and can take the boat to walk in the real world.
 
-The project combines a game-oriented Angular frontend with a Spring Boot backend and a production deployment pipeline. It covers frontend architecture, REST APIs, real-time communication, API protection, persistence, database migrations, containerization, reverse proxying, HTTPS, and CI/CD.
+It is a complete application in production, not a demo: a game-oriented Angular frontend, a Spring Boot backend, a database with versioned migrations, tests that gate every deployment, and a VPS administered by hand.
 
 ## Main features
 
@@ -32,6 +34,7 @@ The project combines a game-oriented Angular frontend with a Spring Boot backend
 | Frontend | Angular 22, TypeScript, Phaser, RxJS |
 | Backend | Java 21, Spring Boot 4.1, Spring Web, Spring Data JPA, Bean Validation |
 | Realtime | WebSocket |
+| Real world map | OpenStreetMap data (Overpass API), drawn in the browser by a Web Worker |
 | Database | MySQL 8, Flyway migrations |
 | API documentation | Springdoc OpenAPI / Swagger UI |
 | Email | Spring Mail / Gmail SMTP |
@@ -58,186 +61,6 @@ flowchart LR
 ```
 
 Only the host Nginx is exposed publicly. The application containers communicate through the Docker network; MySQL and the Spring Boot port are not exposed directly to the Internet.
-
-## CI/CD and production deployment
-
-A push to `master` triggers the deployment workflow:
-
-1. The CI runs first: backend unit and integration tests (against a throwaway MySQL started with Testcontainers), frontend unit tests (Vitest), builds. **A failing test stops the deployment.**
-2. GitHub Actions builds the backend and frontend Docker images.
-3. Images are published to GHCR with both `latest` and the Git commit SHA.
-4. The deployment job connects to the VPS over SSH.
-5. Docker Compose pulls the images identified by the commit SHA.
-6. The frontend and backend containers are recreated from those immutable images.
-7. On startup, the backend applies any pending database migration (Flyway).
-8. MySQL data remains persisted in a Docker volume.
-
-Using the Git SHA makes the deployed application version traceable and allows a previous image version to be redeployed manually if a rollback is required.
-
-Production secrets are **not baked into Docker images or committed to Git**. They are injected at runtime through environment variables on the VPS.
-
-### Reverse proxy headers
-
-The host Nginx of the VPS must forward the client information to the frontend container, otherwise all visitors share the same rate limit:
-
-```nginx
-# in the server block proxying to the frontend container (127.0.0.1:8082)
-proxy_set_header Host $host;
-proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-proxy_set_header X-Forwarded-Proto $scheme;
-```
-
-## Repository structure
-
-```text
-zelda-cv/
-├── front/                  # Angular + Phaser application
-├── back/                   # Spring Boot REST/WebSocket backend
-├── tools/                  # Scripts run beforehand: night variants of the images, sprites and places of the real world
-├── .github/workflows/      # CI/CD and rollback workflows
-├── compose.yaml            # Common Docker Compose configuration
-└── compose.prod.yaml       # Production-specific Compose overrides
-```
-
-## Local development
-
-### Requirements
-
-- Docker / Docker Compose, or:
-  - Node.js for the frontend
-  - Java 21 for the backend
-- MySQL 8 when running without Docker
-
-### Frontend
-
-```bash
-cd front
-npm ci
-npm start
-```
-
-The Angular development server is available on `http://localhost:4200`. It forwards the multiplayer WebSocket (`/ws`) to the backend on `localhost:8080` (`proxy.conf.json`), like nginx does in production: open the game in two browsers (e.g. one private window) to test the multiplayer locally.
-
-Production build:
-
-```bash
-npm run build
-```
-
-### Backend
-
-A Maven Wrapper is included, so Maven does not need to be installed globally.
-
-Linux/macOS:
-
-```bash
-cd back
-./mvnw spring-boot:run
-```
-
-Windows:
-
-```powershell
-cd back
-.\mvnw.cmd spring-boot:run
-```
-
-Swagger UI is available locally at:
-
-```text
-http://localhost:8080/swagger-ui/index.html
-```
-
-### Tests
-
-```bash
-cd back && ./mvnw test                  # unit + integration tests (Docker must be running)
-cd front && npm test -- --watch=false   # Vitest unit tests
-```
-
-The backend integration tests start the whole application against a throwaway MySQL 8 container (Testcontainers) and call it over HTTP: guestbook lifecycle, validation, rate limiting, CORS, WebSocket multiplayer. A test also checks that the guestbook limits stay identical in the frontend and the backend.
-
-### Docker
-
-The application can also be built and started through Docker Compose:
-
-```bash
-docker compose up --build
-```
-
-The exact environment variables required by the project are documented in the repository's environment example file. Never commit real credentials.
-
-## Content customization
-
-Most portfolio content is intentionally separated from the application code.
-
-### CV and portfolio data
-
-In `front/src/assets/texts`:
-
-- `cv_data.yaml` — CV content
-- `portfolio_data.yaml` — projects
-- `link_data.yaml` — external links
-- `various_data.yaml` — additional personal information
-
-The downloadable CV is stored in:
-
-```text
-front/src/assets/docs/CV.pdf
-```
-
-General frontend configuration is located in:
-
-```text
-front/src/assets/config.json
-```
-
-### NPC dialogue
-
-NPC text files are stored under:
-
-```text
-front/src/assets/game
-```
-
-This allows dialogue/content changes without modifying the game logic.
-
-## Creating and editing maps
-
-Scenes can be edited with the software **Tiled**:
-
-1. Create or import the map image.
-2. Create tile/image layers for the visual environment.
-3. Add object layers for hitboxes and interactive zones.
-4. Export the map as JSON.
-5. Load the generated data from the Angular/Phaser frontend.
-
-The project primarily uses a 16×16 pixel grid.
-
-## API and guestbook ownership
-
-The backend exposes REST endpoints and WebSocket communication. Swagger UI (`/swagger-ui/index.html`) can be used to inspect and test the REST API.
-
-There are no user accounts. Ownership of a guestbook message is proven by a per-message password:
-
-```text
-Visitor creates a message
-      ↓
-Browser generates a random password (crypto.getRandomValues, 256 bits)
-      ↓
-POST /api/comments  → backend stores only its SHA-256 hash
-      ↓
-Browser keeps the password in a cookie for 7 days
-      ↓
-POST /api/comments/{id}/verify, PUT /api/comments/{id},
-DELETE /api/comments/{id} (header X-Comment-Password)
-      ↓
-Backend checks the hash and the 7-day edit window
-```
-
-Write endpoints (guestbook and contact form) are rate limited per IP, and every input is validated server-side. The message length limits come from the fixed size of the message box in the game.
-
-Achievements are stored client-side only, in a cookie.
 
 ## Real world map
 
@@ -280,11 +103,34 @@ The server keeps the **whole raw answer** of the map data API (gzip-compressed J
 
 ### Adding a place
 
-`tools/real-world/destinations.json` lists the known places (id, city, name, latitude, longitude). A place with `"hidden": true` is stored by the server without being listed in the menu. `python3 tools/real-world/export_destinations.py` then writes the list of the menu (`front/src/assets/game/realworld/destinations.json`) and the list of the server (`back/src/main/resources/map-places.json`); the server declares the new blocks at its next start.
-
-The street furniture and the trees are original drawings written as pixel grids in `tools/real-world/` (`export_sprites.py` turns them into the file the browser uses).
+Add it to `tools/real-world/destinations.json` (with `"hidden": true` to have it stored without listing it in the menu), then run `python3 tools/real-world/export_destinations.py`: it writes the list of the menu and the list of the server, which declares the new blocks at its next start. The street furniture and the trees are original drawings written as pixel grids in the same folder.
 
 Map data © OpenStreetMap contributors, ODbL licence. The credit stays visible in the scene and in the credits house, as the licence requires.
+
+## API and guestbook ownership
+
+The backend exposes REST endpoints and WebSocket communication. Swagger UI (`/swagger-ui/index.html`) can be used to inspect and test the REST API.
+
+There are no user accounts. Ownership of a guestbook message is proven by a per-message password:
+
+```text
+Visitor creates a message
+      ↓
+Browser generates a random password (crypto.getRandomValues, 256 bits)
+      ↓
+POST /api/comments  → backend stores only its SHA-256 hash
+      ↓
+Browser keeps the password in a cookie for 7 days
+      ↓
+POST /api/comments/{id}/verify, PUT /api/comments/{id},
+DELETE /api/comments/{id} (header X-Comment-Password)
+      ↓
+Backend checks the hash and the 7-day edit window
+```
+
+Write endpoints (guestbook and contact form) are rate limited per IP, and every input is validated server-side. The message length limits come from the fixed size of the message box in the game.
+
+Achievements are stored client-side only, in a cookie.
 
 ## Usage statistics
 
@@ -295,14 +141,6 @@ The site measures its own audience without any third-party service, cookie banne
 - Bots are ignored, visitors with *Do Not Track* or *Global Privacy Control* are not measured, and counters older than 25 months are deleted.
 - The server also counts how many times each block of the real world map is asked, stored or not (one counter per day and per block, counted by the server itself, at most 300 different blocks a day). The statistics page lists the most asked zones with the coordinates of their centre, a link to see the place on OpenStreetMap, and whether the server stores them: a zone often asked and not stored may deserve to be added to the known places.
 - The numbers are read on the `/stats` page of the site (or `GET /api/stats`), with the token set in `STATS_TOKEN` (16 characters or more). In production the token comes from the `STATS_TOKEN` secret of the GitHub repository, passed by the deployment workflow; without a token, reading is disabled.
-
-## Database
-
-Persistence is handled with Spring Data JPA and MySQL. The schema is versioned with **Flyway** (`back/src/main/resources/db/migration`): migrations run automatically when the backend starts, so a deployment never requires a manual database operation. Hibernate only validates that the entities match the schema.
-
-Tables: `comment` (guestbook), `usage_stat` (anonymous daily counters), `map_block` (raw map data of the real world, one row per block of the grid).
-
-In production, MySQL data is stored in a persistent Docker volume so application container deployments do not recreate the database.
 
 ## Security choices
 
@@ -319,6 +157,96 @@ In production, MySQL data is stored in a persistent Docker volume so application
 - UFW only exposes the required public services (SSH, HTTP and HTTPS).
 - Unused dependencies are removed rather than kept around: every dependency is attack surface.
 
+## CI/CD and production deployment
+
+A push to `master` triggers the deployment workflow:
+
+1. The CI runs first: backend unit and integration tests (against a throwaway MySQL started with Testcontainers), frontend unit tests (Vitest), builds. **A failing test stops the deployment.**
+2. GitHub Actions builds the backend and frontend Docker images.
+3. Images are published to GHCR with both `latest` and the Git commit SHA.
+4. The deployment job connects to the VPS over SSH.
+5. Docker Compose pulls the images identified by the commit SHA.
+6. The frontend and backend containers are recreated from those immutable images.
+7. On startup, the backend applies any pending database migration (Flyway).
+8. MySQL data remains persisted in a Docker volume.
+
+Using the Git SHA makes the deployed application version traceable and allows a previous image version to be redeployed manually if a rollback is required.
+
+Production secrets are **not baked into Docker images or committed to Git**. They are injected at runtime through environment variables on the VPS.
+
+### Reverse proxy headers
+
+The host Nginx of the VPS must forward the client information to the frontend container, otherwise all visitors share the same rate limit:
+
+```nginx
+# in the server block proxying to the frontend container (127.0.0.1:8082)
+proxy_set_header Host $host;
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+proxy_set_header X-Forwarded-Proto $scheme;
+```
+
+## Database
+
+Persistence is handled with Spring Data JPA and MySQL. The schema is versioned with **Flyway** (`back/src/main/resources/db/migration`): migrations run automatically when the backend starts, so a deployment never requires a manual database operation. Hibernate only validates that the entities match the schema.
+
+Tables: `comment` (guestbook), `usage_stat` (anonymous daily counters), `map_block` (raw map data of the real world, one row per block of the grid).
+
+In production, MySQL data is stored in a persistent Docker volume so application container deployments do not recreate the database.
+
+## Repository structure
+
+```text
+zelda-cv/
+├── front/                  # Angular + Phaser application
+├── back/                   # Spring Boot REST/WebSocket backend
+├── tools/                  # Scripts run beforehand: night variants of the images, sprites and places of the real world
+├── .github/workflows/      # CI/CD and rollback workflows
+├── compose.yaml            # Common Docker Compose configuration
+└── compose.prod.yaml       # Production-specific Compose overrides
+```
+
+## Local development
+
+Requirements: Docker and Docker Compose, or Node.js (frontend), Java 21 (backend) and MySQL 8.
+
+```bash
+# everything in containers
+docker compose up --build
+
+# or each part on its own
+cd front && npm ci && npm start     # http://localhost:4200
+cd back && ./mvnw spring-boot:run   # http://localhost:8080 (mvnw.cmd on Windows)
+```
+
+- The Angular development server forwards the multiplayer WebSocket (`/ws`) to the backend (`proxy.conf.json`), like Nginx does in production: open the game in two browsers (one private window, for instance) to test the multiplayer.
+- Swagger UI: `http://localhost:8080/swagger-ui/index.html`.
+- The environment variables are listed in `.env.exemple`. Never commit real credentials.
+
+### Tests
+
+```bash
+cd back && ./mvnw test                  # unit + integration tests (Docker must be running)
+cd front && npm test -- --watch=false   # Vitest unit tests
+```
+
+The backend integration tests start the whole application against a throwaway MySQL 8 container (Testcontainers) and call it over HTTP: guestbook lifecycle, validation, rate limiting, CORS, WebSocket multiplayer, statistics, map data. A test also checks that the guestbook limits stay identical in the frontend and the backend. On the frontend side, the drawing of the real world is tested pixel for pixel (two neighbour tiles must meet without a seam).
+
+## Content customization
+
+Most of the content is separated from the code, so the project can be reused for another résumé:
+
+| What | Where |
+| --- | --- |
+| CV, projects, links, other information | `front/src/assets/texts/*.yaml` |
+| Downloadable CV | `front/src/assets/docs/CV.pdf` |
+| Name in the menu, contact email, debug mode | `front/src/assets/config.json` |
+| Texts of the characters | JSON files in `front/src/assets/game/` |
+| Known places of the real world | `tools/real-world/destinations.json` (see "Real world map") |
+
+## Creating and editing maps
+
+The island and the houses are edited with **Tiled** on a 16×16 pixel grid: image layers for the scenery, object layers for the hitboxes and the interactive zones, exported as JSON and loaded by the Phaser scenes. The editable sources (Tiled projects, GIMP files) are in `front/divers/`.
+
 ## Engineering notes
 
 Removed functionality is marked with Git tags so historical implementations stay easy to locate:
@@ -333,6 +261,8 @@ Browse a tag on GitHub (branch/tag selector) or locally with `git checkout <tag>
 ## Legal notice
 
 This is a non-commercial fan portfolio inspired by *The Legend of Zelda: Link's Awakening*. It is not affiliated with or endorsed by Nintendo. Zelda, Link's Awakening, and related visual assets and trademarks belong to their respective rights holders.
+
+The real world map is drawn from data © OpenStreetMap contributors, available under the Open Database License (ODbL).
 
 ## Contact
 
