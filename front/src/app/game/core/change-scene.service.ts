@@ -60,6 +60,11 @@ export class ChangeSceneService {
   }
 
   registerSceneRoutingListener(sceneManager: Phaser.Scenes.SceneManager): void {
+    // a link to the real world opened directly (shared address): the game always starts on the
+    // island, the scene of the address replaces it as soon as the game is ready
+    if (this.router.url.startsWith('/game/realworld')) {
+      sceneManager.game.events.once(Phaser.Core.Events.READY, () => this.changeScene(sceneManager));
+    }
     this.router.events
       .pipe(
         filter((e): e is NavigationEnd => e instanceof NavigationEnd),
@@ -81,14 +86,20 @@ export class ChangeSceneService {
     const sceneToLoad = this.urlToSceneMap[sceneKey] || 'sceneWorld';
 
     // real world: the district and the arrival coordinates travel in the query
-    let data: { district?: string; lat?: number; lon?: number } | undefined;
+    let data: { district?: string; lat?: number; lon?: number; live?: boolean } | undefined;
     if (sceneToLoad === 'sceneRealWorld') {
-      const { district, lat, lon } = tree.queryParams;
-      data = { district, lat: lat != null ? Number(lat) : undefined, lon: lon != null ? Number(lon) : undefined };
+      const { district, lat, lon, live } = tree.queryParams;
+      data = {
+        district,
+        lat: lat != null ? Number(lat) : undefined,
+        lon: lon != null ? Number(lon) : undefined,
+        // trial: the district is drawn by the browser from raw map data
+        live: live === '1',
+      };
       // the scene itself puts its district in the URL when it is entered with the boat: it is
       // already on display, restarting it would only make the screen flash
       const sameDistrict = this.realWorldTravel.district() === (district || this.realWorldTravel.defaultDistrict);
-      if (sceneManager.isActive(sceneToLoad) && sameDistrict && data.lat === undefined) {
+      if (sceneManager.isActive(sceneToLoad) && sameDistrict && data.lat === undefined && !data.live) {
         return;
       }
     }

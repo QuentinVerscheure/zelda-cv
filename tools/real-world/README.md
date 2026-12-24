@@ -45,3 +45,17 @@ Output (in the folder given as second argument):
 
 Map data © OpenStreetMap contributors, Open Database Licence (ODbL): the credit must stay visible
 in the scene (`map.json` → `attribution`, displayed at the bottom left).
+
+## Drawing in the browser (trial)
+
+`front/src/app/game/scenes/realWorld/live/district-renderer.ts` is `render.py` ported to TypeScript: the
+browser draws a district itself from the raw OpenStreetMap JSON (`{ "elements": [...] }`, the format
+of the OpenStreetMap API and of Overpass), in a Web Worker. Trial address:
+`game/realworld?district=nantes&live=1` (a 250 m zone on a phone, the whole district on a computer;
+the drawing time is written next to the OpenStreetMap credit).
+
+- `python3 export_sprites.py` rewrites `sprites.generated.ts` from the drawings of `assets.py` /
+  `assets2.py` (benches, trees, fountain...): run it after changing a sprite.
+- A change of `render.py` must be made in `district-renderer.ts` too (and the other way round) as
+  long as both exist. Compared on the Place du Commerce: same collisions at 99.6 %, same arrival
+  point, the differences are one-pixel shifts on outlines and roof shading.
