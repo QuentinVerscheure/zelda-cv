@@ -114,7 +114,7 @@
           <div class="coordinates">
             <input
               type="text"
-              placeholder="Latitude (50.8467)"
+              placeholder="Latitude"
               aria-label="Latitude"
               autocomplete="off"
               [value]="latitude"
@@ -123,7 +123,7 @@
               />
             <input
               type="text"
-              placeholder="Longitude (4.3525)"
+              placeholder="Longitude"
               aria-label="Longitude"
               autocomplete="off"
               [value]="longitude"
@@ -132,6 +132,7 @@
               />
             <button type="button" (click)="travelToCoordinates()">Y aller</button>
           </div>
+          <small class="example">Exemple : latitude 50.8467, longitude 4.3525</small>
           @if (travelMessage) {
             <small role="status">{{ travelMessage }}</small>
           }
