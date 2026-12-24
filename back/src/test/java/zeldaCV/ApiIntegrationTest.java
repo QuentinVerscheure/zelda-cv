@@ -17,6 +17,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Nested;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -30,6 +32,9 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import zeldaCV.dto.MailDTO;
 import zeldaCV.service.MailService;
+import zeldaCV.service.MapBlockService;
+import zeldaCV.service.OpenStreetMapClient;
+import zeldaCV.util.MapGrid;
 
 /**
  * Starts the whole application against a real, throwaway MySQL (Docker, via Testcontainers) and
@@ -43,7 +48,9 @@ import zeldaCV.service.MailService;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
                 "app.cors.allowed-origin=" + ApiIntegrationTest.FRONT_ORIGIN,
-                "app.stats.token=" + ApiIntegrationTest.STATS_TOKEN })
+                "app.stats.token=" + ApiIntegrationTest.STATS_TOKEN,
+                // the scheduled download of map data must never call the real services from a test
+                "app.map.prefetch.enabled=false" })
 class ApiIntegrationTest {
 
     static final String FRONT_ORIGIN = "https://front.example.test";
@@ -59,6 +66,12 @@ class ApiIntegrationTest {
 
     @MockitoBean
     MailService mailService;
+
+    @MockitoBean
+    OpenStreetMapClient openStreetMapClient;
+
+    @Autowired
+    MapBlockService mapBlockService;
 
     @LocalServerPort
     int port;
@@ -410,6 +423,42 @@ class ApiIntegrationTest {
             assertThat(response.statusCode()).isEqualTo(204);
 
             assertThat(hits(body(report(STATS_TOKEN)), "scene", scene)).isZero();
+        }
+    }
+
+    @Nested
+    class RealWorldMap {
+
+        private static final String ANSWER = "{\"elements\":[{\"type\":\"node\",\"id\":1,\"lat\":47.2,\"lon\":-1.5,\"tags\":{\"name\":\"Café de l'été\"}}]}";
+
+        @Test
+        void storesABlockThenServesItCompressed() throws Exception {
+            // at startup, the blocks around the known places are declared, none is stored yet
+            JsonNode before = body(get("/api/map/status"));
+            assertThat(before.get("wantedBlocks").asInt()).isGreaterThan(100);
+            int storedBefore = before.get("storedBlocks").asInt();
+
+            ArgumentCaptor<MapGrid.Bounds> asked = ArgumentCaptor.forClass(MapGrid.Bounds.class);
+            org.mockito.Mockito.when(openStreetMapClient.fetch(asked.capture())).thenReturn(java.util.Optional.of(ANSWER));
+            assertThat(mapBlockService.fetchNext(java.time.LocalDateTime.now())).isTrue();
+
+            MapGrid.Bounds bounds = asked.getValue();
+            MapGrid.Block block = MapGrid.blockAt((bounds.south() + bounds.north()) / 2, (bounds.west() + bounds.east()) / 2);
+            HttpResponse<byte[]> response = http.send(request("/api/map/blocks/" + block.x() + "/" + block.y()).GET().build(),
+                    HttpResponse.BodyHandlers.ofByteArray());
+            assertThat(response.statusCode()).isEqualTo(200);
+            assertThat(response.headers().firstValue("Content-Encoding")).contains("gzip");
+            assertThat(response.headers().firstValue("Content-Type").orElse("")).startsWith("application/json");
+            String unzipped = new String(new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(response.body())).readAllBytes(),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            assertThat(unzipped).isEqualTo(ANSWER);
+
+            assertThat(body(get("/api/map/status")).get("storedBlocks").asInt()).isEqualTo(storedBefore + 1);
+        }
+
+        @Test
+        void answers404ForABlockThatIsNotStored() throws Exception {
+            assertThat(get("/api/map/blocks/1/1").statusCode()).isEqualTo(404);
         }
     }
 
