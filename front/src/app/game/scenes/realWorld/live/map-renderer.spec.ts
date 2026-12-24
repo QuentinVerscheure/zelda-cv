@@ -96,6 +96,24 @@ describe('real world tiles', () => {
     expect(pixel(tile.top!, 150, 288)[3]).toBe(255);
   });
 
+  it('leaves a fence open at its gate and where a path goes through it', () => {
+    // a fenced garden: a gate on its north side, a footpath through its south side, nothing on the others
+    const garden: OsmData = {
+      elements: [
+        ...way([[600, 700], [900, 700], [900, 900], [600, 900]], { barrier: 'fence' }, true),
+        node(750, 700, { barrier: 'gate' }),
+        ...way([[700, 950], [700, 850]], { highway: 'footway' }, false),
+      ],
+    };
+    const fenced = renderTile(prepareBlock(garden), TILE_X, TILE_Y);
+    const blocked = (x: number, y: number) => fenced.collision[Math.floor(y / 8) * (TILE / 8) + Math.floor(x / 8)];
+    expect(blocked(650, 700)).toBe(1); // the fence itself
+    expect(blocked(900, 800)).toBe(1);
+    expect(blocked(750, 700)).toBe(0); // the gate
+    expect(blocked(700, 900)).toBe(0); // where the path enters
+    expect(blocked(750, 800)).toBe(0); // inside the garden
+  });
+
   it('draws the same thing whatever tile asks for it: two neighbours meet without a seam', () => {
     // a window shifted by half a tile must show exactly the right half of this tile and the left
     // half of its neighbour, the building that crosses the border included

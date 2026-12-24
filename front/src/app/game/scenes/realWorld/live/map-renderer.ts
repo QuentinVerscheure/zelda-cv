@@ -109,6 +109,8 @@ export interface PreparedBlock {
   defaultRoof: string;
   /** squares and parks the menu can send the player to */
   places: WorldLabel[];
+  /** where a wall, a fence or a hedge is open: a gate, or a path that goes through it (x, y, radius) */
+  openings: [number, number, number][];
 }
 
 /** Each tile is drawn with this margin around it (more than the 30 m of the "far from everything" rule). */
@@ -130,6 +132,27 @@ const boxOf = (ll: Point[]): [number, number, number, number] => {
   }
   return [x0, y0, x1, y1];
 };
+
+const BARRIERS = ['wall', 'retaining_wall', 'city_wall', 'fence', 'hedge'];
+/** Points of the map where a barrier lets people through. */
+const GATES = ['gate', 'entrance', 'lift_gate', 'swing_gate', 'sliding_gate', 'wicket_gate', 'kissing_gate', 'turnstile', 'stile', 'door'];
+/** Half width of the gap left in a barrier for a gate, in pixels: the player goes through easily. */
+const GATE_RADIUS = 14;
+
+/** Point where two segments cross (ends included), or null. Segments lying on each other do not count. */
+function crossing(a: Point, b: Point, c: Point, d: Point): Point | null {
+  const rx = b[0] - a[0];
+  const ry = b[1] - a[1];
+  const sx = d[0] - c[0];
+  const sy = d[1] - c[1];
+  const denominator = rx * sy - ry * sx;
+  if (Math.abs(denominator) < 1e-9) {
+    return null;
+  }
+  const t = ((c[0] - a[0]) * sy - (c[1] - a[1]) * sx) / denominator;
+  const u = ((c[0] - a[0]) * ry - (c[1] - a[1]) * rx) / denominator;
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [a[0] + t * rx, a[1] + t * ry] : null;
+}
 
 /** Crossings of the vertical line at `x` with the outline of a polygon, sorted from north to south. */
 function crossings(rings: Point[][], x: number): number[] {
@@ -294,8 +317,38 @@ export function prepareBlock(osm: OsmData): PreparedBlock {
     )
     .map(({ t, ll }) => ({ name: t['name'], x: Math.trunc(centre(ll)[0]), y: Math.trunc(centre(ll)[1]) }));
 
+  // a wall, a fence or a hedge is open where the map puts a gate, and where a street or a path goes
+  // through it: nobody is locked out of a park that has entrances
+  const openings: [number, number, number][] = [];
+  for (const { t, p } of points) {
+    if (GATES.includes(t['barrier']) || t['entrance']) {
+      openings.push([p[0], p[1], GATE_RADIUS]);
+    }
+  }
+  const barriers = ways.filter(({ t }) => BARRIERS.includes(t['barrier']));
+  const paths = ways.filter(({ t }) => (t['highway'] in CARS || t['highway'] in WALK) && !isUnder(t));
+  for (const barrier of barriers) {
+    for (const path of paths) {
+      if (
+        path.box[2] < barrier.box[0] || path.box[0] > barrier.box[2] ||
+        path.box[3] < barrier.box[1] || path.box[1] > barrier.box[3]
+      ) {
+        continue;
+      }
+      const width = (CARS[path.t['highway']] || WALK[path.t['highway']]) * PPM;
+      for (let i = 0; i + 1 < barrier.ll.length; i++) {
+        for (let k = 0; k + 1 < path.ll.length; k++) {
+          const at = crossing(barrier.ll[i], barrier.ll[i + 1], path.ll[k], path.ll[k + 1]);
+          if (at) {
+            openings.push([at[0], at[1], Math.max(GATE_RADIUS, width / 2 + 4)]);
+          }
+        }
+      }
+    }
+  }
+
   const paintOrder = buildings.slice().sort((p, q) => p.south - q.south || p.order - q.order);
-  return { ways, points, holes, buildings, paintOrder, shelters, lattices, defaultRoof, places };
+  return { ways, points, holes, buildings, paintOrder, shelters, lattices, defaultRoof, places, openings };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1086,27 +1139,43 @@ export function renderTile(block: PreparedBlock, tileX: number, tileY: number): 
     }
   }
 
-  // walls, fences, hedges
+  // walls, fences, hedges, left open at their gates and where a path goes through
+  const gap = new Uint8Array(N);
+  for (const [gx, gy, radius] of block.openings) {
+    const cx = gx - OX;
+    const cy = gy - OY;
+    for (let y = Math.max(0, Math.floor(cy - radius)); y <= Math.min(H - 1, Math.ceil(cy + radius)); y++) {
+      for (let x = Math.max(0, Math.floor(cx - radius)); x <= Math.min(W - 1, Math.ceil(cx + radius)); x++) {
+        if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= radius * radius) {
+          gap[y * W + x] = 1;
+        }
+      }
+    }
+  }
   const solidPixels = new Uint8Array(N);
   for (const { t, ll } of ways) {
     const barrier = t['barrier'];
+    if (!BARRIERS.includes(barrier)) {
+      continue;
+    }
+    const eachBarrierPixel = (width: number, visit: (i: number) => void) => eachLinePixel(ll, width, (i) => !gap[i] && visit(i));
     const outline = (width: number) =>
-      eachLinePixel(ll, width, (i) => {
+      eachBarrierPixel(width, (i) => {
         paint(i, 0, 0, 0);
         solidPixels[i] = 1;
       });
     if (['wall', 'retaining_wall', 'city_wall'].includes(barrier)) {
       outline(7);
-      eachLinePixel(ll, 5, (i) => {
+      eachBarrierPixel(5, (i) => {
         const dark = ((i % W) + OX + (Math.floor(i / W) + OY) * 3) % 9 === 0;
         paint(i, dark ? 140 : 176, dark ? 136 : 172, dark ? 136 : 168);
       });
     } else if (barrier === 'fence') {
       outline(4);
-      eachLinePixel(ll, 2, (i) => paint(i, 196, 147, 106));
+      eachBarrierPixel(2, (i) => paint(i, 196, 147, 106));
     } else if (barrier === 'hedge') {
       outline(14);
-      eachLinePixel(ll, 12, (i) => {
+      eachBarrierPixel(12, (i) => {
         const x = (i % W) + OX;
         const y = Math.floor(i / W) + OY;
         if (hash(x, y, 32) % 7 === 0) {
