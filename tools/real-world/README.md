@@ -14,6 +14,8 @@ the site (original drawings, written as pixel grids). `python3 export_sprites.py
 ## Known places
 
 `destinations.json` lists the places of the menu "Voyager" (id, city, name, latitude, longitude).
+A place with `"hidden": true` is stored by the server without being listed in the menu: the example
+coordinates of the menu point to the Grand-Place of Brussels, the visitor finds out where they lead.
 `python3 export_destinations.py` writes from it:
 
 - `front/src/assets/game/realworld/destinations.json`, read by the menu,

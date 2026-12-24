@@ -30,6 +30,5 @@
   {"id": "strasbourg-petite-france", "city": "Strasbourg", "name": "Petite France", "lat": 48.58, "lon": 7.7414},
   {"id": "strasbourg-kleber", "city": "Strasbourg", "name": "Place Kléber", "lat": 48.5835, "lon": 7.7458},
   {"id": "strasbourg-gare", "city": "Strasbourg", "name": "Gare de Strasbourg", "lat": 48.5852, "lon": 7.7343},
-  {"id": "strasbourg-parlement", "city": "Strasbourg", "name": "Parlement européen", "lat": 48.5975, "lon": 7.7688},
-  {"id": "bruxelles", "city": "Bruxelles", "name": "Grand-Place", "lat": 50.8467, "lon": 4.3525}
+  {"id": "strasbourg-parlement", "city": "Strasbourg", "name": "Parlement européen", "lat": 48.5975, "lon": 7.7688}
 ]
