@@ -1,59 +1,25 @@
-# Real world map (boat of the island)
+# Real world map: sprites and known places
 
-Generates the images of the "real world" scene (`front/src/app/game/scenes/realWorld/`) from
-OpenStreetMap data: real streets, buildings (with their number of floors), shops and their names,
-trees, benches, tram rails... Rule of the project: **nothing is placed that the map does not
-describe**. Every drawing is made by the code of this folder (no imported image, no AI at runtime).
+The real world (boat of the island, menu "Voyager") is drawn by the browser from raw OpenStreetMap
+data: see `front/src/app/game/scenes/realWorld/` and the section "Real world map" of `CLAUDE.md`.
+This folder only holds what is prepared beforehand.
 
-- `render.py` — reads an OSM extract and writes the game layers (1 tile of 16px = 2 m)
-- `assets.py`, `assets2.py` — the pixel-art elements (grounds, trees, street furniture, facades,
-  roofs, pixel font). Run them directly to get the review sheets (`planche_*.png`).
-- `generate.py`, `destinations.json` — the list of districts and the script that generates them
-- `data/` — the OpenStreetMap extracts (only the first one, Nantes, is kept in the repository)
+## Sprites
 
-## Districts
+`assets.py` and `assets2.py` draw the street furniture, the trees, the fountain... in the style of
+the site (original drawings, written as pixel grids). `python3 export_sprites.py` writes them to
+`front/src/app/game/scenes/realWorld/live/sprites.generated.ts`: run it after changing a sprite
+(needs `numpy` and `Pillow`).
 
-`destinations.json` lists the districts: an id, a city (the menu groups the districts by city), the
-name of the famous place, an optional `expect` (a word that must appear in the downloaded data: the
-coordinates are approximate, the log says `check <id> OK` or `MISSING`), and either a centre (`lat`, `lon`: a square
-of 450 m is taken around it) or an explicit `bbox`. `generate.py` downloads the OpenStreetMap data
-of each missing district (one request to the public Overpass API, kept in `data/`), runs
-`render.py`, and rewrites `front/src/assets/game/realworld/destinations.json`, the list read by
-the menu "Voyager" (a district without images is shown as "bientôt").
+## Known places
 
-```
-pip install numpy pillow scipy
-python3 tools/real-world/generate.py              # the districts that have no images yet
-python3 tools/real-world/generate.py paris lyon   # these ones, again
-```
+`destinations.json` lists the places of the menu "Voyager" (id, city, name, latitude, longitude).
+`python3 export_destinations.py` writes from it:
 
-On GitHub: run the workflow **Generate real world districts** (Actions tab). It pushes the new
-images on a branch `real-world/districts-<run>`; open a pull request from it.
+- `front/src/assets/game/realworld/destinations.json`, read by the menu,
+- `back/src/main/resources/map-places.json`: the server stores the raw map data of the blocks
+  around these places (one per hour, see `MapBlockService`), so that their visitors do not depend
+  on the public map services.
 
-To add a district: add a line to `destinations.json`, then generate.
-
-Output (in the folder given as second argument):
-- `ground_X_Y.png` — ground, objects and the part of the buildings standing on their own footprint
-  (drawn under the player)
-- `over_N.png` + `over_N.json` — atlas of what the buildings hide behind them (drawn in front of
-  the player, faded by the scene when the player walks behind)
-- `top_X_Y.png` — foliage and glass shelters (always above the player)
-- `map.json` — sizes, arrival point, collision grid, list of the images
-- next to the folder, `<folder>_apercu.png`: a preview of the whole map (not used by the game)
-
-## Licence of the data
-
-Map data © OpenStreetMap contributors, Open Database Licence (ODbL): the credit must stay visible
-in the scene (`map.json` → `attribution`, displayed at the bottom left).
-
-## Drawing in the browser (trial of the next version)
-
-`front/src/app/game/scenes/realWorld/live/map-renderer.ts` is `render.py` ported to TypeScript: the
-browser draws the world itself, tile by tile, from the raw OpenStreetMap JSON (`{ "elements": [...] }`,
-the format of the OpenStreetMap API and of Overpass), in a Web Worker. Trial address:
-`game/realworld?live=1` (add `&lat=..&lon=..` to arrive somewhere else than Nantes).
-
-- `python3 export_sprites.py` rewrites `sprites.generated.ts` from the drawings of `assets.py` /
-  `assets2.py` (benches, trees, fountain...): run it after changing a sprite.
-- A change of the look in `render.py` must be made in `map-renderer.ts` / `map-style.ts` too as long
-  as both exist.
+Rule of the map: nothing is drawn that the map data does not describe. Data: OpenStreetMap and its
+contributors, ODbL licence (the credit stays visible in the scene and in the credits house).

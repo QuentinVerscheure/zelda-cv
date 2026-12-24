@@ -101,13 +101,9 @@
                 @if (openCity === city.name) {
                   <ul>
                     @for (place of city.places; track place.id) {
-                      @if (place.available) {
-                        <li [class.AchievementDone]="travel.district() === place.id">
-                          <a class="clickable" (click)="travelToDistrict(place.id)">{{ place.name }}</a>
-                        </li>
-                      } @else {
-                        <li class="coming">{{ place.name }} (bientôt)</li>
-                      }
+                      <li>
+                        <a class="clickable" (click)="travelToPlace(place)">{{ place.name }}</a>
+                      </li>
                     }
                   </ul>
                 }

@@ -4,7 +4,6 @@ import { LandingCoordinates } from '../../models/landingCoordinates.model';
 import { Router, NavigationEnd } from '@angular/router';
 import { distinctUntilChanged, filter, map } from 'rxjs';
 import { PlayerService } from './player.service';
-import { RealWorldTravelService } from '../../services/real-world-travel.service';
 
 @Injectable({
   providedIn: 'root',
@@ -24,8 +23,7 @@ export class ChangeSceneService {
 
   constructor(
     private router: Router,
-    private playerService: PlayerService,
-    private realWorldTravel: RealWorldTravelService
+    private playerService: PlayerService
   ) {}
 
   /**
@@ -83,21 +81,16 @@ export class ChangeSceneService {
     const tree = this.router.parseUrl(this.router.url);
     const segments = tree.root.children['primary']?.segments.map((segment) => segment.path) ?? [];
     const sceneKey = segments.length > 1 ? segments[1] : 'world';
-    let sceneToLoad = this.urlToSceneMap[sceneKey] || 'sceneWorld';
+    const sceneToLoad = this.urlToSceneMap[sceneKey] || 'sceneWorld';
 
-    // real world: the district and the arrival coordinates travel in the query
+    // real world: the arrival point travels in the query (coordinates, or the id of a known place)
     let data: { district?: string; lat?: number; lon?: number } | undefined;
     if (sceneToLoad === 'sceneRealWorld') {
-      const { district, lat, lon, live } = tree.queryParams;
+      const { district, lat, lon } = tree.queryParams;
       data = { district, lat: lat != null ? Number(lat) : undefined, lon: lon != null ? Number(lon) : undefined };
-      if (live === '1') {
-        // trial of the next version: the world is drawn by the browser as the player walks
-        sceneToLoad = 'sceneRealWorldLive';
-      }
-      // the scene itself puts its district in the URL when it is entered with the boat: it is
+      // the scene itself puts the real world in the URL when it is entered with the boat: it is
       // already on display, restarting it would only make the screen flash
-      const sameDistrict = this.realWorldTravel.district() === (district || this.realWorldTravel.defaultDistrict);
-      if (sceneToLoad === 'sceneRealWorld' && sceneManager.isActive(sceneToLoad) && sameDistrict && data.lat === undefined) {
+      if (sceneManager.isActive(sceneToLoad) && data.lat === undefined && !district) {
         return;
       }
     }
