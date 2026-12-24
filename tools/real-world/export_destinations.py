@@ -17,7 +17,7 @@ for p in json.load(open(os.path.join(HERE, "destinations.json"), encoding="utf-8
     else:
         s, w, n, e = p["bbox"]
         lat, lon = round((s + n) / 2, 5), round((w + e) / 2, 5)
-    places.append({"id": p["id"], "city": p["city"], "name": p["name"], "lat": lat, "lon": lon})
+    places.append({"id": p["id"], "city": p["city"], "name": p["name"], "lat": lat, "lon": lon, "hidden": p.get("hidden", False)})
 
 
 def write(path, rows):
@@ -25,6 +25,8 @@ def write(path, rows):
         f.write("[\n" + ",\n".join("  " + json.dumps(r, ensure_ascii=False) for r in rows) + "\n]\n")
 
 
-write("front/src/assets/game/realworld/destinations.json", places)
+# a hidden place is stored by the server but not listed in the menu (the example coordinates of the
+# menu point to one: the visitor finds out where they lead)
+write("front/src/assets/game/realworld/destinations.json", [{k: v for k, v in p.items() if k != "hidden"} for p in places if not p["hidden"]])
 write("back/src/main/resources/map-places.json", [{"id": p["id"], "lat": p["lat"], "lon": p["lon"]} for p in places])
 print(len(places), "places")
