@@ -7,7 +7,6 @@ import { ThemeService } from '../../../services/theme.service';
 import { LoadingScreenService } from '../../core/loading-screen.service';
 import { RealWorldLabel, RealWorldMap, RealWorldOverlay } from '../../../models/real-world-map.model';
 import { RealWorldPlace, RealWorldTravelService } from '../../../services/real-world-travel.service';
-import { LiveDistrictService } from './live/live-district.service';
 
 /** Folder of the generated districts: one sub-folder each, made by tools/real-world (see its README). */
 const DISTRICTS_URL = 'assets/game/realworld/';
@@ -47,19 +46,15 @@ export class SceneRealWorldService extends Phaser.Scene {
   private district = '';
   /** keys of the textures of the district on display, removed when the scene stops */
   private districtTextures: string[] = [];
-  /** trial: the district is drawn by the browser from raw map data (see LiveDistrictService) */
-  private live = false;
-  /** true while the district is being drawn: there is no player yet */
-  private drawing = false;
 
   private get mapUrl() {
     return `${DISTRICTS_URL}${this.district}/`;
   }
   private get mapKey() {
-    return `realWorldMap_${this.live ? 'live_' : ''}${this.district}`;
+    return `realWorldMap_${this.district}`;
   }
   private get keyPrefix() {
-    return `rw_${this.live ? 'live_' : ''}${this.district}_`;
+    return `rw_${this.district}_`;
   }
 
   constructor(
@@ -69,33 +64,25 @@ export class SceneRealWorldService extends Phaser.Scene {
     private theme: ThemeService,
     private travel: RealWorldTravelService,
     private zone: NgZone,
-    private loadingScreen: LoadingScreenService,
-    private liveDistrict: LiveDistrictService
+    private loadingScreen: LoadingScreenService
   ) {
     super({ key: 'sceneRealWorld' });
   }
 
   /** Phaser calls it before preload(): the district decides which files are loaded. */
-  init(data?: { district?: string; live?: boolean }) {
+  init(data?: { district?: string }) {
     this.district = data?.district || this.travel.defaultDistrict;
-    this.live = !!data?.live;
     this.districtTextures = [];
   }
 
   preload() {
     this.loadingScreen.show(this, 'Chargement du quartier');
-    // (already there when the scene restarts after drawing a district)
-    if (!this.textures.exists(this.theme.textureKey('linkDefault'))) {
-      this.load.atlas(
-        this.theme.textureKey('linkDefault'),
-        this.theme.assetUrl('assets/game/Links_Default.png'),
-        'assets/game/Links_Default.json'
-      );
-    }
+    this.load.atlas(
+      this.theme.textureKey('linkDefault'),
+      this.theme.assetUrl('assets/game/Links_Default.png'),
+      'assets/game/Links_Default.json'
+    );
 
-    if (this.live) {
-      return; // nothing to download here: create() draws the district
-    }
     // the list of images is in map.json: they are added to the loading queue once it is read
     if (this.cache.json.has(this.mapKey)) {
       this.loadMapImages(this.cache.json.get(this.mapKey));
@@ -118,53 +105,8 @@ export class SceneRealWorldService extends Phaser.Scene {
     }
   }
 
-  /**
-   * Trial: the browser draws the district from raw map data, then the scene restarts and finds
-   * the map and its textures as if they had been downloaded.
-   */
-  private drawDistrict(data: object) {
-    const message = this.add
-      .text(this.scale.width / 2, this.scale.height / 2, 'Dessin de la carte...', {
-        fontFamily: 'Pixelify_Sans',
-        fontSize: '24px',
-        color: '#f0f0e8',
-        align: 'center',
-        wordWrap: { width: this.scale.width * 0.8 },
-      })
-      .setOrigin(0.5);
-    this.cameras.main.setBackgroundColor(0x1c1c28);
-    const district = this.district;
-    const started = performance.now();
-    this.liveDistrict
-      .render(district)
-      .then((drawn) => {
-        if (!this.scene.isActive() || this.district !== district || !this.live) {
-          return; // the player left while the map was drawn
-        }
-        this.liveDistrict.addTextures(this, drawn, this.keyPrefix);
-        const seconds = ((performance.now() - started) / 1000).toFixed(1);
-        this.cache.json.add(this.mapKey, this.liveDistrict.mapOf(drawn, `dessiné par le navigateur en ${seconds} s`));
-        this.scene.restart(data);
-      })
-      .catch((error) => {
-        console.error(error);
-        message.setText('Ce quartier ne peut pas être dessiné ici.\nLe menu permet de revenir sur l\'île.');
-      });
-  }
-
   create(data: { x?: number; y?: number; lat?: number; lon?: number }) {
-    this.drawing = this.live && !this.cache.json.has(this.mapKey);
-    if (this.drawing) {
-      this.drawDistrict(data);
-      return;
-    }
     const map: RealWorldMap = this.cache.json.get(this.mapKey);
-    if (this.live) {
-      this.districtTextures = [...map.ground, ...map.top].map((chunk) => this.keyPrefix + chunk.key);
-      for (let i = 0; i < map.overAtlases; i++) {
-        this.districtTextures.push(`${this.keyPrefix}over_${i}`);
-      }
-    }
     this.map = map;
     this.labelTexts.clear();
     const scale = this.scaleOfTheGame;
@@ -227,9 +169,6 @@ export class SceneRealWorldService extends Phaser.Scene {
       this.travel.close();
       // a district is several big images: they are freed when the player leaves it
       this.districtTextures.forEach((key) => this.textures.exists(key) && this.textures.remove(key));
-      if (this.live) {
-        this.cache.json.remove(this.mapKey); // drawn again at the next visit
-      }
     });
 
     // arrival at real coordinates asked from the menu
@@ -238,7 +177,7 @@ export class SceneRealWorldService extends Phaser.Scene {
       this.teleportTo(arrival);
     }
 
-    this.addAttribution(this.live ? `${map.attribution} (${map.name})` : map.attribution);
+    this.addAttribution(map.attribution);
 
     // one multiplayer room per district
     this.playerSyncService.syncPlayers(this, this.player, scale, `sceneRealWorld:${this.district}`);
@@ -403,9 +342,6 @@ export class SceneRealWorldService extends Phaser.Scene {
   ];
 
   override update(time: number) {
-    if (this.drawing) {
-      return;
-    }
     this.movementService.movePlayer(this.player, this.scaleOfTheGame, this);
     this.fadeBuildingsHidingPlayer(time);
     this.showNearbyShopNames(time);

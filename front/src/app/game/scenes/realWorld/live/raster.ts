@@ -50,13 +50,27 @@ export function fillPolygon(
   }
 }
 
-/** Calls `visit` for every cell closer than width / 2 to the line (a cell can be visited twice). */
-export function strokeLine(width: number, height: number, points: Point[], lineWidth: number, visit: (index: number) => void) {
+/**
+ * Calls `visit` for every cell closer than width / 2 to the line (a cell can be visited twice);
+ * the points are shifted by (-ox, -oy).
+ */
+export function strokeLine(
+  width: number,
+  height: number,
+  points: Point[],
+  lineWidth: number,
+  visit: (index: number) => void,
+  ox = 0,
+  oy = 0
+) {
   const radius = Math.max(lineWidth / 2, 0.5);
   const radius2 = radius * radius;
   for (let k = 0; k + 1 < points.length || (k === 0 && points.length === 1); k++) {
-    const [xa, ya] = points[k];
-    const [xb, yb] = points[Math.min(k + 1, points.length - 1)];
+    const xa = points[k][0] - ox;
+    const ya = points[k][1] - oy;
+    const next = points[Math.min(k + 1, points.length - 1)];
+    const xb = next[0] - ox;
+    const yb = next[1] - oy;
     const dx = xb - xa;
     const dy = yb - ya;
     const length2 = dx * dx + dy * dy;
