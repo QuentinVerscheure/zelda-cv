@@ -25,7 +25,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import zeldaCV.dto.StatsReportDTO;
+import zeldaCV.repository.MapBlockRepository;
 import zeldaCV.repository.UsageStatRepository;
+import zeldaCV.util.MapGrid.Block;
 import zeldaCV.util.StatRules;
 
 class StatsServiceTest {
@@ -56,14 +58,16 @@ class StatsServiceTest {
     }
 
     private UsageStatRepository repository;
+    private MapBlockRepository mapBlocks;
     private TestClock clock;
     private StatsService service;
 
     @BeforeEach
     void setUp() {
         repository = mock(UsageStatRepository.class);
+        mapBlocks = mock(MapBlockRepository.class);
         clock = new TestClock();
-        service = new StatsService(repository, TOKEN, clock);
+        service = new StatsService(repository, mapBlocks, TOKEN, clock);
     }
 
     @Test
@@ -141,7 +145,7 @@ class StatsServiceTest {
     @Test
     void readingIsDisabledWithoutATokenOrWithATooShortOne() {
         for (String configured : new String[] { "", "   ", "short", null }) {
-            StatsService disabled = new StatsService(repository, configured, clock);
+            StatsService disabled = new StatsService(repository, mapBlocks, configured, clock);
             // even the configured value itself does not open the door
             assertThatThrownBy(() -> disabled.checkToken(configured == null ? "" : configured))
                     .isInstanceOfSatisfying(ResponseStatusException.class,
@@ -178,6 +182,37 @@ class StatsServiceTest {
         assertThat(report.categories()).containsOnlyKeys("action", "scene");
         assertThat(report.categories().get("scene")).containsExactly(
                 new StatsReportDTO.Count("sceneWorld", 9), new StatsReportDTO.Count("sceneCV", 5));
+    }
+
+    @Test
+    void countsTheBlocksOfTheRealWorldAskedByVisitorsNotByBots() {
+        service.recordMapBlock(26647, 18862, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Firefox/133.0");
+        service.recordMapBlock(26647, 18862, "Googlebot/2.1 (+http://www.google.com/bot.html)");
+
+        verify(repository, org.mockito.Mockito.times(1))
+                .incrementInCategory(TODAY, "mapblock", "26647_18862", StatRules.MAX_MAP_BLOCKS_PER_DAY);
+    }
+
+    @Test
+    void theReportListsTheMostAskedBlocksWithTheirPlaceAndWhetherTheyAreStored() {
+        when(repository.totalsSince(TODAY)).thenReturn(List.<Object[]>of(
+                new Object[] { "mapblock", "26647_18862", 12L },
+                new Object[] { "mapblock", "27529_18033", 7L },
+                new Object[] { "mapblock", "30000_20000", 1L },
+                new Object[] { "scene", "sceneRealWorld", 9L }));
+        when(mapBlocks.knownBlocks()).thenReturn(java.util.Map.of(new Block(26647, 18862), true, new Block(27529, 18033), false));
+
+        StatsReportDTO report = service.report(1);
+
+        assertThat(report.categories()).containsOnlyKeys("scene");
+        assertThat(report.mapBlocks()).extracting(StatsReportDTO.MapBlock::x, StatsReportDTO.MapBlock::hits, StatsReportDTO.MapBlock::state)
+                .containsExactly(
+                        org.assertj.core.api.Assertions.tuple(26647, 12L, "stored"),
+                        org.assertj.core.api.Assertions.tuple(27529, 7L, "waiting"),
+                        org.assertj.core.api.Assertions.tuple(30000, 1L, "none"));
+        // centre of the block of the Place du Commerce, Nantes
+        assertThat(report.mapBlocks().get(0).latitude()).isBetween(47.21, 47.22);
+        assertThat(report.mapBlocks().get(0).longitude()).isBetween(-1.565, -1.55);
     }
 
     @Test

@@ -52,6 +52,38 @@ public class UsageStatRepository {
                 .executeUpdate();
     }
 
+    /**
+     * Same as increment(), but the limit of new counters is counted inside the category: used for
+     * the counters the server creates itself, which must not take the room of the others.
+     */
+    @Transactional
+    public void incrementInCategory(LocalDate day, String category, String name, int maxCountersOfCategoryPerDay) {
+        int updated = entityManager.createNativeQuery(
+                "UPDATE usage_stat SET hits = hits + 1 WHERE day = :day AND category = :category AND name = :name")
+                .setParameter("day", day.toString())
+                .setParameter("category", category)
+                .setParameter("name", name)
+                .executeUpdate();
+        if (updated > 0) {
+            return;
+        }
+        Number counters = (Number) entityManager.createNativeQuery(
+                "SELECT COUNT(*) FROM usage_stat WHERE day = :day AND category = :category")
+                .setParameter("day", day.toString())
+                .setParameter("category", category)
+                .getSingleResult();
+        if (counters.intValue() >= maxCountersOfCategoryPerDay) {
+            return;
+        }
+        entityManager.createNativeQuery(
+                "INSERT INTO usage_stat (day, category, name, hits) VALUES (:day, :category, :name, 1) "
+                        + "ON DUPLICATE KEY UPDATE hits = hits + 1")
+                .setParameter("day", day.toString())
+                .setParameter("category", category)
+                .setParameter("name", name)
+                .executeUpdate();
+    }
+
     /** Rows of [category, name, total hits] since that day, most frequent first inside each category. */
     @Transactional(readOnly = true)
     @SuppressWarnings("unchecked")

@@ -23,7 +23,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import zeldaCV.dto.StatsReportDTO;
+import zeldaCV.repository.MapBlockRepository;
 import zeldaCV.repository.UsageStatRepository;
+import zeldaCV.util.MapGrid;
+import zeldaCV.util.MapGrid.Block;
 import zeldaCV.util.StatRules;
 
 /**
@@ -43,6 +46,7 @@ public class StatsService {
     static final int MAX_VISITORS_IN_MEMORY = 50_000;
 
     private final UsageStatRepository repository;
+    private final MapBlockRepository mapBlocks;
     private final String token;
     private final Clock clock;
 
@@ -52,12 +56,13 @@ public class StatsService {
     private byte[] salt;
 
     @Autowired
-    public StatsService(UsageStatRepository repository, @Value("${app.stats.token:}") String token) {
-        this(repository, token, Clock.system(ZONE));
+    public StatsService(UsageStatRepository repository, MapBlockRepository mapBlocks, @Value("${app.stats.token:}") String token) {
+        this(repository, mapBlocks, token, Clock.system(ZONE));
     }
 
-    StatsService(UsageStatRepository repository, String token, Clock clock) {
+    StatsService(UsageStatRepository repository, MapBlockRepository mapBlocks, String token, Clock clock) {
         this.repository = repository;
+        this.mapBlocks = mapBlocks;
         this.token = token == null ? "" : token.trim();
         this.clock = clock;
     }
@@ -76,6 +81,17 @@ public class StatsService {
             return;
         }
         repository.increment(today, category, name, StatRules.MAX_COUNTERS_PER_DAY);
+    }
+
+    /**
+     * Counts one request for a block of the real world map, stored or not. Only the block is
+     * counted: nothing about who asked for it.
+     */
+    public void recordMapBlock(int x, int y, String userAgent) {
+        if (StatRules.isBot(userAgent)) {
+            return;
+        }
+        repository.incrementInCategory(today(), StatRules.MAP_BLOCK, x + "_" + y, StatRules.MAX_MAP_BLOCKS_PER_DAY);
     }
 
     /** Reading the statistics is reserved to the owner of the site, who knows the token. */
@@ -107,15 +123,33 @@ public class StatsService {
         }
 
         Map<String, List<StatsReportDTO.Count>> categories = new LinkedHashMap<>();
+        List<StatsReportDTO.MapBlock> askedBlocks = new ArrayList<>();
+        Map<Block, Boolean> knownBlocks = null;
         for (Object[] row : repository.totalsSince(from)) {
             String category = String.valueOf(row[0]);
             if (StatRules.VISIT.equals(category) || StatRules.VISITOR.equals(category)) {
                 continue;
             }
+            if (StatRules.MAP_BLOCK.equals(category)) {
+                // (the rows of a category come most frequent first)
+                String[] position = String.valueOf(row[1]).split("_");
+                if (position.length == 2 && askedBlocks.size() < StatRules.MAX_MAP_BLOCKS_IN_REPORT) {
+                    if (knownBlocks == null) {
+                        knownBlocks = mapBlocks.knownBlocks();
+                    }
+                    Block block = new Block(Integer.parseInt(position[0]), Integer.parseInt(position[1]));
+                    Boolean stored = knownBlocks.get(block);
+                    askedBlocks.add(new StatsReportDTO.MapBlock(block.x(), block.y(), ((Number) row[2]).longValue(),
+                            stored == null ? "none" : stored ? "stored" : "waiting",
+                            MapGrid.latitude((block.y() + 0.5) * MapGrid.BLOCK_PIXELS),
+                            MapGrid.longitude((block.x() + 0.5) * MapGrid.BLOCK_PIXELS)));
+                }
+                continue;
+            }
             categories.computeIfAbsent(category, key -> new ArrayList<>())
                     .add(new StatsReportDTO.Count(String.valueOf(row[1]), ((Number) row[2]).longValue()));
         }
-        return new StatsReportDTO(from.toString(), today.toString(), visits, visitors, daily, categories);
+        return new StatsReportDTO(from.toString(), today.toString(), visits, visitors, daily, categories, askedBlocks);
     }
 
     /** Every night: forget statistics older than the retention period. */

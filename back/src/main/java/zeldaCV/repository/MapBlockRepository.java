@@ -92,6 +92,18 @@ public class MapBlockRepository {
         return rows.stream().findFirst().map(MapBlockRepository::bytes);
     }
 
+    /** Every block the server knows: true when its data is stored, false when it is still to download. */
+    @Transactional(readOnly = true)
+    @SuppressWarnings("unchecked")
+    public java.util.Map<Block, Boolean> knownBlocks() {
+        List<Object[]> rows = entityManager.createNativeQuery("SELECT block_x, block_y, (data IS NOT NULL) FROM map_block").getResultList();
+        java.util.Map<Block, Boolean> known = new java.util.HashMap<>();
+        for (Object[] row : rows) {
+            known.put(new Block(((Number) row[0]).intValue(), ((Number) row[1]).intValue()), ((Number) row[2]).intValue() != 0);
+        }
+        return known;
+    }
+
     /** [wanted blocks, stored blocks, stored bytes, oldest download as text or null]. */
     @Transactional(readOnly = true)
     public Object[] summary() {

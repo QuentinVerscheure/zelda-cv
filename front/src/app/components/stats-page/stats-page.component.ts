@@ -10,7 +10,15 @@ interface StatsReport {
   uniqueVisitors: number;
   days: { day: string; visits: number; uniqueVisitors: number }[];
   categories: Record<string, { name: string; hits: number }[]>;
+  /** blocks of the real world (about 500 m) asked the most to the server */
+  mapBlocks?: { x: number; y: number; hits: number; state: 'stored' | 'waiting' | 'none'; latitude: number; longitude: number }[];
 }
+
+const MAP_BLOCK_STATES = {
+  stored: 'En base',
+  waiting: 'En attente de téléchargement',
+  none: 'Hors base (service public)',
+};
 
 interface Section {
   title: string;
@@ -96,6 +104,23 @@ export class StatsPageComponent {
       })),
     }));
   });
+
+  /** Zones of the real world asked the most, with a link to see what is there. */
+  readonly mapBlocks = computed(() =>
+    (this.report()?.mapBlocks ?? []).map((block) => {
+      const latitude = block.latitude.toFixed(4);
+      const longitude = block.longitude.toFixed(4);
+      return {
+        key: `${block.x}/${block.y}`,
+        latitude,
+        longitude,
+        hits: block.hits,
+        state: MAP_BLOCK_STATES[block.state] ?? block.state,
+        stored: block.state === 'stored',
+        mapUrl: `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=17/${latitude}/${longitude}`,
+      };
+    })
+  );
 
   constructor() {
     if (this.token()) {

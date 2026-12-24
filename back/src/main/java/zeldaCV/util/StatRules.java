@@ -17,6 +17,15 @@ public final class StatRules {
 
     public static final String VISIT = "visit";
     public static final String VISITOR = "visitor";
+    /**
+     * Blocks of the real world map asked to this server, counted by the server itself (name "x_y"):
+     * the owner sees which zones are visited the most and may have them stored.
+     */
+    public static final String MAP_BLOCK = "mapblock";
+    /** At most this many different blocks counted per day, so a script cannot fill the table. */
+    public static final int MAX_MAP_BLOCKS_PER_DAY = 300;
+    /** The report lists the most asked blocks only. */
+    public static final int MAX_MAP_BLOCKS_IN_REPORT = 40;
 
     /** At most this many different counters per day, so a script cannot fill the table with random names. */
     public static final int MAX_COUNTERS_PER_DAY = 300;
